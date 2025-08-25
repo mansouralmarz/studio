@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -14,7 +15,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import Link from 'next/link';
 
-export default function ConversationPage({ params }: { params: { username: string } }) {
+export default function ConversationPage({ params: { username } }: { params: { username: string } }) {
   const { user: currentUser, users, getMessages, addMessage } = useAuth();
   const [otherUser, setOtherUser] = useState<User | null | undefined>(undefined);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -23,12 +24,12 @@ export default function ConversationPage({ params }: { params: { username: strin
   const router = useRouter();
 
   useEffect(() => {
-    const user = users.find(u => u.username === params.username);
+    const user = users.find(u => u.username === username);
     setOtherUser(user);
     if (currentUser && user) {
       setMessages(getMessages(user.username));
     }
-  }, [params.username, users, currentUser, getMessages]);
+  }, [username, users, currentUser, getMessages]);
 
   useEffect(() => {
     // Scroll to bottom
@@ -48,10 +49,10 @@ export default function ConversationPage({ params }: { params: { username: strin
   if (otherUser === null) return notFound();
 
   return (
-     <div className="h-[calc(100vh-8rem)] md:h-[calc(100vh-6rem)]">
+     <div className="h-full md:h-[calc(100vh-6rem)]">
       <Card className="h-full flex flex-col">
         <div className="p-4 border-b flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => router.push('/messages')}>
+            <Button variant="ghost" size="icon" className="md:hidden" onClick={() => router.push('/messages')}>
                 <ArrowLeft />
             </Button>
             <Avatar>
