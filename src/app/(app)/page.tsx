@@ -433,7 +433,7 @@ function CreatePostForm({ onPost }: { onPost: () => void }) {
 }
 
 
-export default function TimelinePage() {
+export default function FeedPage() {
   const { user, getPosts } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
 
@@ -481,7 +481,7 @@ export default function TimelinePage() {
         ) : (
           <div className="text-center py-16 text-muted-foreground">
             <p className="font-bold text-lg">It's quiet here...</p>
-            <p>Be the first to share something on the timeline.</p>
+            <p>Be the first to share something on the feed.</p>
           </div>
         )}
       </div>

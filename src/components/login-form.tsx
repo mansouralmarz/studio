@@ -46,7 +46,7 @@ export function LoginForm() {
     if (result.success) {
       toast({
         title: "Login Successful",
-        description: "Redirecting to your timeline...",
+        description: "Redirecting to your feed...",
       });
       router.push("/");
     } else {

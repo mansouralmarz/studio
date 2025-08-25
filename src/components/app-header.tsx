@@ -35,8 +35,8 @@ export function AppHeader() {
 
   const topNavItems = [
     { href: "/hotspot", label: "Hotspot", icon: MapPin },
-    { href: "/", label: "Timeline", icon: Home },
-    { href: "/participants", label: "People", icon: Users },
+    { href: "/", label: "Feed", icon: Home },
+    { href: "/people", label: "People", icon: Users },
   ];
 
   return (
