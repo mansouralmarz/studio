@@ -129,32 +129,32 @@ function ConversationList() {
                 : lastMessage.text;
 
               return (
-                <div key={user.username} className={cn("group relative rounded-lg flex items-center", isActive && "bg-muted")}>
+                <div key={user.username} className={cn("group rounded-lg flex items-center pr-2", isActive && "bg-muted")}>
                     <Link href={`/messages/${user.username}`} className="block flex-grow">
-                    <div className={cn(
-                        "flex items-start gap-3 p-3 transition-colors cursor-pointer",
-                    )}>
-                        <Avatar>
-                        <AvatarImage src={user.profilePictures?.[0]} data-ai-hint="profile picture" />
-                        <AvatarFallback>
-                            {user.username.charAt(0).toUpperCase()}
-                        </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-grow overflow-hidden">
-                        <div className="flex justify-between items-center">
-                            <span className="font-medium truncate">{user.username}</span>
-                            <span className="text-xs text-muted-foreground flex-shrink-0">
-                                {formatDistanceToNow(new Date(lastMessage.createdAt), { addSuffix: true })}
-                            </span>
+                        <div className={cn(
+                            "flex items-start gap-3 p-3 transition-colors cursor-pointer",
+                        )}>
+                            <Avatar>
+                            <AvatarImage src={user.profilePictures?.[0]} data-ai-hint="profile picture" />
+                            <AvatarFallback>
+                                {user.username.charAt(0).toUpperCase()}
+                            </AvatarFallback>
+                            </Avatar>
+                            <div className="flex-grow overflow-hidden">
+                            <div className="flex justify-between items-center">
+                                <span className="font-medium truncate">{user.username}</span>
+                                <span className="text-xs text-muted-foreground flex-shrink-0">
+                                    {formatDistanceToNow(new Date(lastMessage.createdAt), { addSuffix: true })}
+                                </span>
+                            </div>
+                            <div className="text-sm text-muted-foreground truncate">
+                                {lastMessage.sender === currentUser?.username && 'You: '}
+                                {typeof messageContent === "string" ? <LinkifiedText text={messageContent} /> : messageContent}
+                            </div>
+                            </div>
                         </div>
-                        <div className="text-sm text-muted-foreground truncate">
-                            {lastMessage.sender === currentUser?.username && 'You: '}
-                            {typeof messageContent === "string" ? <LinkifiedText text={messageContent} /> : messageContent}
-                        </div>
-                        </div>
-                    </div>
                     </Link>
-                    <div className="pr-2">
+                    <div className="flex-shrink-0">
                          <DeleteConversationAlert username={user.username} onDeleted={handleConversationDeleted} />
                     </div>
                 </div>
