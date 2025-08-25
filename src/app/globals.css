@@ -92,9 +92,9 @@
     top: 0;
     left: 0;
     right: 0;
-    height: 30vh;
-    background: linear-gradient(180deg, hsl(var(--primary)) 0%, #0e0e0e 50%, #000000 100%);
-    background-size: 100% 300%;
+    height: 100vh;
+    background: linear-gradient(180deg, hsl(var(--primary)) 0%, #0e0e0e 25%, #000000 50%);
+    background-size: 100% 400%;
     animation: move-gradient 10s ease-in-out infinite alternate;
     z-index: -1;
   }
