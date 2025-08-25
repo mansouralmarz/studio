@@ -152,11 +152,11 @@ function ReplyForm({ postId, onReply }: { postId: string, onReply: () => void })
 }
 
 function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updatedPost: Post) => void, onDelete: () => void }) {
-    const { user, users, getReplies, canModerate: checkCanModerate } = useAuth();
+    const { users, getReplies, canModerate } = useAuth();
     const [replies, setReplies] = useState<Post[]>([]);
     const [showReplyForm, setShowReplyForm] = useState(false);
 
-    const canModerate = checkCanModerate(post.author);
+    const isModerator = canModerate(post.author);
 
     const getUserAvatar = (username: string) => {
         const postAuthor = users.find(u => u.username === username);
@@ -190,7 +190,7 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
                     {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}
                 </p>
                 </div>
-                {canModerate && (
+                {isModerator && (
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -334,3 +334,5 @@ export default function TimelinePage() {
     </div>
   );
 }
+
+    

@@ -110,10 +110,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (savedStateJSON) {
         const savedState = JSON.parse(savedStateJSON);
         
-        // One-time check to ensure the admin user exists
         const adminUserExists = savedState.users?.some((u: User) => u.username === 'Donotfuckingtrashthis');
         if (!adminUserExists) {
-            // The saved state is old. Clear it and re-seed.
             localStorage.removeItem(APP_STATE_KEY);
             dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
             return;
@@ -169,19 +167,9 @@ export const useAuth = () => {
     }
     const newUser: User = { username, password: password_input, bio: '', description: '', profilePictures: [], role: 'user' };
     
-    // Manually create the next state to save it immediately
-    const nextState = authReducer(state, { type: 'SIGNUP_SUCCESS', payload: { user: newUser } });
-    
-    try {
-        localStorage.setItem(APP_STATE_KEY, JSON.stringify({ ...nextState, isLoading: undefined }));
-    } catch (error) {
-        console.error("Failed to save state to localStorage after signup", error);
-        return { success: false, message: 'Could not save new user.' };
-    }
-    
     dispatch({ type: 'SIGNUP_SUCCESS', payload: { user: newUser } });
     return { success: true };
-  }, [state, dispatch]);
+  }, [state.users, dispatch]);
 
   const logout = useCallback(() => {
     dispatch({ type: 'LOGOUT' });
@@ -289,6 +277,12 @@ export const useAuth = () => {
       .sort((a, b) => new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime());
   }, [state.currentUser, state.messages, state.users]);
 
+  const canModerate = useCallback((authorUsername: string): boolean => {
+    if (!state.currentUser) return false;
+    if (state.currentUser.role === 'admin') return true;
+    return state.currentUser.username === authorUsername;
+  }, [state.currentUser]);
+
 
   return {
     user: state.currentUser,
@@ -311,5 +305,8 @@ export const useAuth = () => {
     addMessage,
     getMessages,
     getConversationList,
+    canModerate,
   };
 };
+
+    
