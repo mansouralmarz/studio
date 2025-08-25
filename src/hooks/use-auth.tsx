@@ -109,6 +109,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const savedStateJSON = localStorage.getItem(APP_STATE_KEY);
       if (savedStateJSON) {
         const savedState = JSON.parse(savedStateJSON);
+        
+        // One-time check to ensure the admin user exists
+        const adminUserExists = savedState.users?.some((u: User) => u.username === 'Donotfuckingtrashthis');
+        if (!adminUserExists) {
+            // The saved state is old. Clear it and re-seed.
+            localStorage.removeItem(APP_STATE_KEY);
+            dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
+            return;
+        }
+
         if (savedState.currentUser) {
           savedState.isAuthenticated = true;
         }
@@ -157,7 +167,7 @@ export const useAuth = () => {
     if (state.users.find(u => u.username === username)) {
       return { success: false, message: 'Username is already taken.' };
     }
-    const newUser: User = { username, password: password_input, bio: '', description: '', profilePictures: [] };
+    const newUser: User = { username, password: password_input, bio: '', description: '', profilePictures: [], role: 'user' };
     dispatch({ type: 'SIGNUP_SUCCESS', payload: { user: newUser } });
     return { success: true };
   }, [state.users, dispatch]);
@@ -285,5 +295,3 @@ export const useAuth = () => {
     getConversationList,
   };
 };
-
-    
