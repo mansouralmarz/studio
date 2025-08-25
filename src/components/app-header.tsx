@@ -41,7 +41,7 @@ export function AppHeader() {
   ];
 
   return (
-    <header className="sticky top-0 z-10 animated-gradient-header backdrop-blur-sm">
+    <header className="sticky top-0 z-10">
         <div className="flex items-center justify-between p-4">
             <Link href="/" className="flex items-center gap-2">
                 <LockKeyhole className="h-7 w-7 text-primary" />

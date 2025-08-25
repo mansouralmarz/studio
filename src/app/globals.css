@@ -1,29 +1,7 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-@keyframes header-gradient-animation {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-.animated-gradient-header {
-    background: linear-gradient(-45deg, hsl(var(--primary)), hsl(var(--secondary)), #1a0a2e, #000000);
-    background-size: 400% 400%;
-    animation: header-gradient-animation 10s ease infinite;
-}
-
-body {
-  font-family: Arial, Helvetica, sans-serif;
-  background-color: #000;
-}
 
 @layer base {
   :root {
@@ -62,7 +40,7 @@ body {
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
-    --background: 240 10% 3.9%;
+    --background: transparent;
     --foreground: 0 0% 98%;
     --card: 240 10% 3.9% / 0.8; 
     --card-foreground: 0 0% 98%;
@@ -103,5 +81,8 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+    font-family: Arial, Helvetica, sans-serif;
+    background: linear-gradient(to bottom, hsl(var(--primary)), #000000);
+    min-height: 100vh;
   }
 }
