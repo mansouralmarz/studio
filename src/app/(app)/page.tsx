@@ -11,7 +11,7 @@ import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Image from "next/image";
 import { formatDistanceToNow } from "date-fns";
-import { ImageIcon, VideoIcon, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart } from "lucide-react";
+import { ImageIcon, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
@@ -315,23 +315,16 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
     const { addPost } = useAuth();
     const [newPostText, setNewPostText] = useState("");
     const [imageUri, setImageUri] = useState<string | null>(null);
-    const [videoUri, setVideoUri] = useState<string | null>(null);
     const { toast } = useToast();
     const [isPostDialogOpen, setIsPostDialogOpen] = useState(false);
 
-    const handleFileChange = (e: ChangeEvent<HTMLInputElement>, fileType: 'image' | 'video') => {
+    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
             const reader = new FileReader();
             reader.onload = (loadEvent) => {
                 const result = loadEvent.target?.result as string;
-                if (fileType === 'image') {
-                    setImageUri(result);
-                    setVideoUri(null); // Ensure only one media type is selected
-                } else {
-                    setVideoUri(result);
-                    setImageUri(null); // Ensure only one media type is selected
-                }
+                setImageUri(result);
                 setIsPostDialogOpen(true); // Open dialog when file is selected
             };
             reader.readAsDataURL(file);
@@ -340,11 +333,11 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
     
 
     const handlePost = () => {
-        if (!newPostText.trim() && !imageUri && !videoUri) {
+        if (!newPostText.trim() && !imageUri) {
             toast({ variant: "destructive", title: "Post cannot be empty." });
             return;
         };
-        addPost({ text: newPostText, imageUrl: imageUri || undefined, videoUrl: videoUri || undefined });
+        addPost({ text: newPostText, imageUrl: imageUri || undefined });
         resetAndClose();
         onPost();
         toast({ title: "Post created!" });
@@ -352,7 +345,7 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
     
     const openPostDialog = () => {
         // Open dialog if there's text or any media selected
-        if(newPostText.trim() || imageUri || videoUri) {
+        if(newPostText.trim() || imageUri) {
             setIsPostDialogOpen(true);
         }
     }
@@ -363,7 +356,6 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
         setTimeout(() => {
             setNewPostText("");
             setImageUri(null);
-            setVideoUri(null);
         }, 300);
     }
 
@@ -382,13 +374,9 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
                         <Label htmlFor="post-image-upload" className="cursor-pointer">
                             <ImageIcon className="text-muted-foreground" />
                         </Label>
-                        <Input id="post-image-upload" type="file" accept="image/*" className="hidden" onChange={(e) => handleFileChange(e, 'image')} />
-                        <Label htmlFor="post-video-upload" className="cursor-pointer">
-                            <VideoIcon className="text-muted-foreground" />
-                        </Label>
-                        <Input id="post-video-upload" type="file" accept="video/*" className="hidden" onChange={(e) => handleFileChange(e, 'video')} />
+                        <Input id="post-image-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
                     </div>
-                    <Button onClick={openPostDialog} disabled={!newPostText.trim() && !imageUri && !videoUri}>
+                    <Button onClick={openPostDialog} disabled={!newPostText.trim() && !imageUri}>
                         Post <Send className="ml-2 h-4 w-4" />
                     </Button>
                 </div>
@@ -417,19 +405,10 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
                              />
                         </div>
                     )}
-                    {videoUri && (
-                        <div className="flex flex-col gap-2">
-                            <Label>Preview</Label>
-                            <video
-                                src={videoUri}
-                                controls
-                                className="w-full rounded-md object-contain"
-                            />
-                        </div>
-                    )}
+                    
                     <DialogFooter>
                         <Button variant="ghost" onClick={resetAndClose}>Cancel</Button>
-                        <Button onClick={handlePost} disabled={!newPostText.trim() && !imageUri && !videoUri}>Post</Button>
+                        <Button onClick={handlePost} disabled={!newPostText.trim() && !imageUri}>Post</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
