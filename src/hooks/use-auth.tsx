@@ -199,7 +199,7 @@ export const useAuth = () => {
     return state.users.find(u => u.username === username) || null;
   }, [state.users]);
   
-  const addPost = useCallback(({ text, imageUrl }: { text?: string; imageUrl?: string }) => {
+  const addPost = useCallback(({ text, imageUrl, parentId }: { text?: string; imageUrl?: string, parentId?: string | null; }) => {
     if (!state.currentUser) return;
     const newPost: Post = {
       id: Date.now().toString(),
@@ -207,6 +207,7 @@ export const useAuth = () => {
       text,
       imageUrl,
       createdAt: new Date().toISOString(),
+      parentId: parentId || null
     };
     dispatch({ type: 'ADD_POST', payload: { post: newPost } });
   }, [state.currentUser, dispatch]);
@@ -221,7 +222,12 @@ export const useAuth = () => {
 
 
   const getPosts = useCallback((): Post[] => {
-    return [...state.posts].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    // Return only top-level posts
+    return state.posts.filter(p => !p.parentId).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [state.posts]);
+
+  const getReplies = useCallback((postId: string): Post[] => {
+    return state.posts.filter(p => p.parentId === postId).sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   }, [state.posts]);
 
   const addHotspot = useCallback(({ location, description }: { location: string; description: string; }) => {
@@ -299,6 +305,7 @@ export const useAuth = () => {
     updatePost,
     deletePost,
     getPosts,
+    getReplies,
     addHotspot,
     getHotspots,
     addMessage,
@@ -306,5 +313,3 @@ export const useAuth = () => {
     getConversationList,
   };
 };
-
-    

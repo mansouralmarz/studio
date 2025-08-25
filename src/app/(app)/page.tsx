@@ -6,11 +6,11 @@ import { useAuth } from "@/hooks/use-auth";
 import type { Post } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardHeader, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Image from "next/image";
 import { formatDistanceToNow } from "date-fns";
-import { ImageIcon, Send, MoreHorizontal, Trash2, Edit } from "lucide-react";
+import { ImageIcon, Send, MoreHorizontal, Trash2, Edit, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
@@ -114,43 +114,178 @@ function DeletePostAlert({ postId, onDeleted }: { postId: string, onDeleted: () 
     );
 }
 
+function ReplyForm({ postId, onReply }: { postId: string, onReply: () => void }) {
+    const { user, addPost } = useAuth();
+    const [replyText, setReplyText] = useState("");
+    const { toast } = useToast();
+
+    const handleReply = () => {
+        if (!replyText.trim() || !user) return;
+        addPost({ text: replyText, parentId: postId });
+        setReplyText("");
+        onReply();
+        toast({ title: "Reply sent!" });
+    };
+    
+    return (
+        <div className="flex gap-4 mt-4">
+            <Avatar className="h-9 w-9">
+              <AvatarImage src={user?.profilePictures?.[0]} data-ai-hint="profile picture" />
+              <AvatarFallback>{user?.username.charAt(0).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div className="w-full space-y-2">
+              <Textarea
+                placeholder="Write a reply..."
+                className="bg-muted border-0 focus-visible:ring-1 focus-visible:ring-primary text-sm"
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                rows={2}
+              />
+              <div className="flex justify-end">
+                <Button onClick={handleReply} disabled={!replyText.trim()} size="sm">
+                  Reply <Send className="ml-2 h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+        </div>
+    );
+}
+
+function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updatedPost: Post) => void, onDelete: () => void }) {
+    const { user, users, getReplies, canModerate: checkCanModerate } = useAuth();
+    const [replies, setReplies] = useState<Post[]>([]);
+    const [showReplyForm, setShowReplyForm] = useState(false);
+
+    const canModerate = checkCanModerate(post.author);
+
+    const getUserAvatar = (username: string) => {
+        const postAuthor = users.find(u => u.username === username);
+        return postAuthor?.profilePictures?.[0] ?? "";
+    };
+
+    const fetchReplies = () => {
+        setReplies(getReplies(post.id));
+    };
+
+    useEffect(() => {
+        fetchReplies();
+    }, [post.id, getReplies]);
+
+    const handleReplySuccess = () => {
+        fetchReplies();
+        setShowReplyForm(false);
+    };
+
+    return (
+         <Card>
+            <CardHeader className="p-4">
+            <div className="flex items-center gap-3">
+                <Avatar>
+                <AvatarImage src={getUserAvatar(post.author)} data-ai-hint="profile picture"/>
+                <AvatarFallback>{post.author.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div className="flex-grow">
+                <p className="font-bold">{post.author}</p>
+                <p className="text-sm text-muted-foreground">
+                    {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}
+                </p>
+                </div>
+                {canModerate && (
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                    <EditPostDialog post={post} onUpdate={onUpdate} />
+                    <DeletePostAlert postId={post.id} onDeleted={onDelete} />
+                    </DropdownMenuContent>
+                </DropdownMenu>
+                )}
+            </div>
+            </CardHeader>
+            <CardContent className="px-4 pb-4 space-y-4">
+                {post.text && <p className="whitespace-pre-wrap">{post.text}</p>}
+                {post.imageUrl && (
+                    <div className="relative aspect-video rounded-lg overflow-hidden border">
+                    <Image
+                        src={post.imageUrl}
+                        alt="Post image"
+                        fill
+                        objectFit="cover"
+                        data-ai-hint="social media post"
+                    />
+                    </div>
+                )}
+            </CardContent>
+            <CardFooter className="px-4 py-2 border-t flex items-center gap-4">
+                 <Button variant="ghost" size="sm" onClick={() => setShowReplyForm(!showReplyForm)}>
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                    Reply
+                </Button>
+                 {replies.length > 0 && <span className="text-xs text-muted-foreground">{replies.length} replies</span>}
+            </CardFooter>
+            
+            {(showReplyForm || replies.length > 0) && (
+                 <div className="p-4 pt-0">
+                    {showReplyForm && <ReplyForm postId={post.id} onReply={handleReplySuccess} />}
+                    {replies.length > 0 && (
+                        <div className="space-y-3 mt-4 ml-4 pl-4 border-l">
+                            {replies.map(reply => (
+                                <div key={reply.id} className="flex gap-3">
+                                    <Avatar className="h-8 w-8">
+                                        <AvatarImage src={getUserAvatar(reply.author)} data-ai-hint="profile picture" />
+                                        <AvatarFallback>{reply.author.charAt(0).toUpperCase()}</AvatarFallback>
+                                    </Avatar>
+                                    <div className="bg-muted rounded-lg p-3 flex-1">
+                                        <div className="flex items-baseline gap-2">
+                                            <p className="font-bold text-sm">{reply.author}</p>
+                                             <p className="text-xs text-muted-foreground">
+                                                {formatDistanceToNow(new Date(reply.createdAt), { addSuffix: true })}
+                                            </p>
+                                        </div>
+                                        <p className="text-sm mt-1">{reply.text}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                 </div>
+            )}
+        </Card>
+    );
+}
 
 
 export default function TimelinePage() {
-  const { user, users, getPosts, addPost } = useAuth();
+  const { user, getPosts, addPost } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [newPostText, setNewPostText] = useState("");
   const { toast } = useToast();
 
+  const fetchPosts = () => {
+      setPosts(getPosts());
+  };
+
   useEffect(() => {
-    setPosts(getPosts());
+    fetchPosts();
   }, [getPosts]);
 
   const handlePost = () => {
     if (!newPostText.trim() || !user) return;
     addPost({ text: newPostText });
     setNewPostText("");
-    setPosts(getPosts()); // Refresh posts
+    fetchPosts();
     toast({ title: "Post created!" });
   };
   
-  const getUserAvatar = (username: string) => {
-    const postAuthor = users.find(u => u.username === username);
-    return postAuthor?.profilePictures?.[0] ?? "";
-  }
-
   const handlePostUpdate = (updatedPost: Post) => {
      setPosts(currentPosts => currentPosts.map(p => p.id === updatedPost.id ? updatedPost : p));
   }
 
   const handlePostDelete = () => {
-    setPosts(getPosts());
-  }
-  
-  const canModerate = (postAuthor: string) => {
-    if (!user) return false;
-    if (user.role === 'admin') return true;
-    return user.username === postAuthor;
+    fetchPosts();
   }
 
   return (
@@ -187,49 +322,7 @@ export default function TimelinePage() {
       <div className="space-y-6">
         {posts.length > 0 ? (
           posts.map((post) => (
-            <Card key={post.id}>
-              <CardHeader className="p-4">
-                <div className="flex items-center gap-3">
-                  <Avatar>
-                    <AvatarImage src={getUserAvatar(post.author)} data-ai-hint="profile picture"/>
-                    <AvatarFallback>{post.author.charAt(0).toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex-grow">
-                    <p className="font-bold">{post.author}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}
-                    </p>
-                  </div>
-                  {canModerate(post.author) && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <EditPostDialog post={post} onUpdate={handlePostUpdate} />
-                        <DeletePostAlert postId={post.id} onDeleted={handlePostDelete} />
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent className="px-4 pb-4 space-y-4">
-                {post.text && <p className="whitespace-pre-wrap">{post.text}</p>}
-                {post.imageUrl && (
-                  <div className="relative aspect-video rounded-lg overflow-hidden border">
-                    <Image
-                      src={post.imageUrl}
-                      alt="Post image"
-                      fill
-                      objectFit="cover"
-                      data-ai-hint="social media post"
-                    />
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <PostCard key={post.id} post={post} onUpdate={handlePostUpdate} onDelete={handlePostDelete} />
           ))
         ) : (
           <div className="text-center py-16 text-muted-foreground">

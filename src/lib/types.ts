@@ -13,6 +13,7 @@ export interface Post {
   text?: string;
   imageUrl?: string;
   createdAt: string;
+  parentId?: string | null;
 }
 
 export interface Hotspot {
