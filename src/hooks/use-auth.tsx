@@ -1,0 +1,216 @@
+"use client";
+
+import React, { createContext, useContext, useReducer, useEffect, ReactNode, useCallback } from 'react';
+import type { User, Post, Hotspot, Message } from '@/lib/types';
+import { seedData } from '@/lib/seed-data';
+
+const APP_STATE_KEY = 'enclave-app-state';
+
+// 1. State and Action Types
+interface AuthState {
+  users: User[];
+  posts: Post[];
+  hotspots: Hotspot[];
+  messages: Message[];
+  currentUser: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+}
+
+type Action =
+  | { type: 'INITIALIZE_STATE'; payload: Partial<AuthState> }
+  | { type: 'LOGIN_SUCCESS'; payload: { user: User } }
+  | { type: 'LOGOUT' }
+  | { type: 'SIGNUP_SUCCESS'; payload: { user: User } }
+  | { type: 'UPDATE_USER'; payload: { updatedUser: User } }
+  | { type: 'ADD_POST'; payload: { post: Post } }
+  | { type: 'ADD_HOTSPOT'; payload: { hotspot: Hotspot } }
+  | { type: 'ADD_MESSAGE'; payload: { message: Message } };
+
+// 2. Reducer function
+const authReducer = (state: AuthState, action: Action): AuthState => {
+  switch (action.type) {
+    case 'INITIALIZE_STATE':
+      return { ...state, ...action.payload, isLoading: false };
+    case 'LOGIN_SUCCESS':
+      return { ...state, currentUser: action.payload.user, isAuthenticated: true };
+    case 'LOGOUT':
+      return { ...state, currentUser: null, isAuthenticated: false };
+    case 'SIGNUP_SUCCESS':
+      return { ...state, users: [...state.users, action.payload.user] };
+    case 'UPDATE_USER': {
+      const { updatedUser } = action.payload;
+      return {
+        ...state,
+        users: state.users.map(u => (u.username === updatedUser.username ? updatedUser : u)),
+        currentUser: state.currentUser?.username === updatedUser.username ? updatedUser : state.currentUser,
+      };
+    }
+    case 'ADD_POST':
+      return { ...state, posts: [action.payload.post, ...state.posts] };
+    case 'ADD_HOTSPOT':
+      return { ...state, hotspots: [action.payload.hotspot, ...state.hotspots] };
+    case 'ADD_MESSAGE':
+      return { ...state, messages: [...state.messages, action.payload.message] };
+    default:
+      return state;
+  }
+};
+
+// 3. Initial State
+const initialState: AuthState = {
+  users: [],
+  posts: [],
+  hotspots: [],
+  messages: [],
+  currentUser: null,
+  isAuthenticated: false,
+  isLoading: true,
+};
+
+// 4. AuthContext
+const AuthContext = createContext<{ state: AuthState; dispatch: React.Dispatch<Action> } | undefined>(undefined);
+
+// 5. AuthProvider
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const [state, dispatch] = useReducer(authReducer, initialState);
+
+  useEffect(() => {
+    try {
+      const savedState = localStorage.getItem(APP_STATE_KEY);
+      if (savedState) {
+        const parsedState = JSON.parse(savedState);
+        dispatch({ type: 'INITIALIZE_STATE', payload: parsedState });
+      } else {
+        dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
+        localStorage.setItem(APP_STATE_KEY, JSON.stringify(seedData));
+      }
+    } catch (error) {
+      console.error("Failed to load state from localStorage", error);
+      dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!state.isLoading) {
+      try {
+        const stateToSave = { ...state, isLoading: true };
+        localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
+      } catch (error) {
+        console.error("Failed to save state to localStorage", error);
+      }
+    }
+  }, [state]);
+
+  return <AuthContext.Provider value={{ state, dispatch }}>{children}</AuthContext.Provider>;
+};
+
+// 6. useAuth hook
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  const { state, dispatch } = context;
+
+  const login = useCallback(async (username: string, password_input: string): Promise<boolean> => {
+    const userToLogin = state.users.find(u => u.username === username && u.password === password_input);
+    if (userToLogin) {
+      dispatch({ type: 'LOGIN_SUCCESS', payload: { user: userToLogin } });
+      return true;
+    }
+    return false;
+  }, [state.users, dispatch]);
+
+  const signup = useCallback(async (username: string, password_input: string): Promise<{ success: boolean; message?: string }> => {
+    if (state.users.find(u => u.username === username)) {
+      return { success: false, message: 'Username is already taken.' };
+    }
+    const newUser: User = { username, password: password_input, bio: '', description: '', profilePictures: [] };
+    dispatch({ type: 'SIGNUP_SUCCESS', payload: { user: newUser } });
+    return { success: true };
+  }, [state.users, dispatch]);
+
+  const logout = useCallback(() => {
+    dispatch({ type: 'LOGOUT' });
+  }, [dispatch]);
+
+  const updateUser = useCallback((updatedUser: User) => {
+    dispatch({ type: 'UPDATE_USER', payload: { updatedUser } });
+  }, [dispatch]);
+  
+  const getUser = useCallback((username: string): User | null => {
+    return state.users.find(u => u.username === username) || null;
+  }, [state.users]);
+  
+  const addPost = useCallback(({ text, imageUrl }: { text?: string; imageUrl?: string }) => {
+    if (!state.currentUser) return;
+    const newPost: Post = {
+      id: Date.now().toString(),
+      author: state.currentUser.username,
+      text,
+      imageUrl,
+      createdAt: new Date().toISOString(),
+    };
+    dispatch({ type: 'ADD_POST', payload: { post: newPost } });
+  }, [state.currentUser, dispatch]);
+
+  const getPosts = useCallback((): Post[] => {
+    return [...state.posts].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [state.posts]);
+
+  const addHotspot = useCallback(({ location, description }: { location: string; description: string; }) => {
+    if (!state.currentUser) return;
+    const newHotspot: Hotspot = {
+      id: Date.now().toString(),
+      author: state.currentUser.username,
+      location,
+      description,
+      createdAt: new Date().toISOString(),
+    };
+    dispatch({ type: 'ADD_HOTSPOT', payload: { hotspot: newHotspot } });
+  }, [state.currentUser, dispatch]);
+  
+  const getHotspots = useCallback((): Hotspot[] => {
+    return [...state.hotspots].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [state.hotspots]);
+  
+  const addMessage = useCallback((receiver: string, text: string) => {
+     if (!state.currentUser) return;
+    const newMessage: Message = {
+        id: Date.now().toString(),
+        sender: state.currentUser.username,
+        receiver,
+        text,
+        createdAt: new Date().toISOString(),
+    };
+    dispatch({ type: 'ADD_MESSAGE', payload: { message: newMessage } });
+  }, [state.currentUser, dispatch]);
+
+  const getMessages = useCallback((otherUsername: string): Message[] => {
+    if (!state.currentUser) return [];
+    return state.messages.filter(msg =>
+      (msg.sender === state.currentUser!.username && msg.receiver === otherUsername) ||
+      (msg.sender === otherUsername && msg.receiver === state.currentUser!.username)
+    ).sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  }, [state.messages, state.currentUser]);
+
+
+  return {
+    user: state.currentUser,
+    users: state.users,
+    isAuthenticated: state.isAuthenticated,
+    isLoading: state.isLoading,
+    login,
+    signup,
+    logout,
+    updateUser,
+    getUser,
+    addPost,
+    getPosts,
+    addHotspot,
+    getHotspots,
+    addMessage,
+    getMessages,
+  };
+};

@@ -1,0 +1,31 @@
+export interface User {
+  username: string;
+  password?: string;
+  bio?: string;
+  description?: string;
+  profilePictures?: string[];
+}
+
+export interface Post {
+  id: string;
+  author: string;
+  text?: string;
+  imageUrl?: string;
+  createdAt: string;
+}
+
+export interface Hotspot {
+  id: string;
+  author: string;
+  location: string;
+  description: string;
+  createdAt: string;
+}
+
+export interface Message {
+  id: string;
+  sender: string;
+  receiver: string;
+  text: string;
+  createdAt: string;
+}
