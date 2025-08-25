@@ -9,7 +9,6 @@ import {
   MapPin,
   Users,
   LogOut,
-  LockKeyhole,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -44,8 +43,7 @@ export function AppHeader() {
     <header className="sticky top-0 z-10">
         <div className="flex items-center justify-between p-4">
             <Link href="/" className="flex items-center gap-2">
-                <LockKeyhole className="h-7 w-7 text-primary" />
-                <h1 className="text-xl font-headline font-bold text-primary hidden sm:block">
+                <h1 className="text-xl font-headline font-bold text-primary">
                     Flare
                 </h1>
             </Link>

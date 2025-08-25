@@ -16,7 +16,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { LockKeyhole, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 // In a real app, this would be a secret environment variable.
 const GATE_PASSWORD = "password123";
@@ -59,9 +59,6 @@ export function GatekeeperForm({ onSuccess }: { onSuccess: () => void }) {
     <main className="flex min-h-screen flex-col items-center justify-center p-8">
        <div className="w-full max-w-sm space-y-6">
          <div className="text-center space-y-2">
-            <div className="inline-block bg-primary/10 p-3 rounded-full">
-                <LockKeyhole className="h-8 w-8 text-primary" />
-            </div>
           <h1 className="text-3xl font-headline font-bold">Enter Flare</h1>
           <p className="text-muted-foreground">
             This space is password protected.
