@@ -291,8 +291,16 @@ export const useAuth = () => {
 
 
   const getPosts = useCallback((): Post[] => {
+    const threeDaysAgo = new Date();
+    threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+
+    const recentPosts = state.posts.filter(p => {
+        const postDate = new Date(p.createdAt);
+        return postDate > threeDaysAgo;
+    });
+
     // Return only top-level posts
-    return state.posts.filter(p => !p.parentId).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return recentPosts.filter(p => !p.parentId).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [state.posts]);
 
   const getReplies = useCallback((postId: string): Post[] => {
