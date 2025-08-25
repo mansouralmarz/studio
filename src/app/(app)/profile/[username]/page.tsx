@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -136,11 +137,11 @@ export default function ProfilePage({ params }: { params: { username: string } }
                     {isOwnProfile ? (
                         <EditProfileDialog user={profileUser} onUpdate={handleProfileUpdate} />
                     ) : (
-                        <Link href={`/messages/${profileUser.username}`} passHref>
-                             <Button>
+                        <Button asChild>
+                            <Link href={`/messages/${profileUser.username}`}>
                                 <MessageCircle className="mr-2 h-4 w-4" /> Message
-                            </Button>
-                        </Link>
+                            </Link>
+                        </Button>
                     )}
                 </div>
             </div>
