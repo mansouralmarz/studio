@@ -9,8 +9,8 @@ interface LinkifiedTextProps {
   className?: string;
 }
 
-// Regex to find URLs in a string
-const urlRegex = /(\b(https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])/ig;
+// Updated regex to find URLs (with or without protocol) in a string
+const urlRegex = /((https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%_\+.~#?&//=]*))/gi;
 
 export function LinkifiedText({ text, className }: LinkifiedTextProps) {
   if (!text) return null;
@@ -21,11 +21,17 @@ export function LinkifiedText({ text, className }: LinkifiedTextProps) {
     <span className={className}>
       {parts.map((part, index) => {
         if (part && part.match(urlRegex)) {
-          // This part is a URL, so wrap it in a Link component
+          // This part is a URL
+          let href = part;
+          // Prepend "https://" if no protocol is present
+          if (!href.startsWith('http://') && !href.startsWith('https://')) {
+            href = `https://${href}`;
+          }
+          
           return (
             <Link 
               key={index} 
-              href={part} 
+              href={href} 
               target="_blank" 
               rel="noopener noreferrer" 
               className="text-primary underline hover:text-primary/80 transition-colors"
