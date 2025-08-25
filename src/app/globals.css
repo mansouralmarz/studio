@@ -2,8 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+@keyframes gradient-animation {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
 body {
   font-family: Arial, Helvetica, sans-serif;
+  background: linear-gradient(-45deg, #000000, #1a0a2e, #2d0b50, #4b0d6e);
+  background-size: 400% 400%;
+  animation: gradient-animation 15s ease infinite;
 }
 
 @layer base {
@@ -43,9 +58,9 @@ body {
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
-    --background: 0 0% 19%;
+    --background: 0 0% 100% / 0; /* Transparent background */
     --foreground: 0 0% 98%;
-    --card: 0 0% 22%;
+    --card: 0 0% 22% / 0.8; /* Semi-opaque card */
     --card-foreground: 0 0% 98%;
     --popover: 0 0% 19%;
     --popover-foreground: 0 0% 98%;
@@ -53,9 +68,9 @@ body {
     --primary-foreground: 0 0% 98%;
     --secondary: 235 64% 30%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 25%;
+    --muted: 0 0% 25% / 0.8; /* Semi-opaque muted */
     --muted-foreground: 0 0% 63.9%;
-    --accent: 235 64% 30%;
+    --accent: 235 64% 30% / 0.8; /* Semi-opaque accent */
     --accent-foreground: 0 0% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
