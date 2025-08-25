@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, ChangeEvent } from "react";
+import { useState, useEffect, ChangeEvent, useRef } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import type { Post } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -332,7 +332,7 @@ function CreatePostForm({ onPost }: { onPost: () => void }) {
     const [newPostText, setNewPostText] = useState("");
     const [imageUris, setImageUris] = useState<string[]>([]);
     const { toast } = useToast();
-    const fileInputRef = React.useRef<HTMLInputElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
