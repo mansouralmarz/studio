@@ -7,14 +7,12 @@ import { User } from "@/lib/types";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Settings, MessageCircle } from "lucide-react";
+import { Settings, MessageCircle, User as UserIcon } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 
@@ -22,7 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedUser: User) => void }) {
     const [bio, setBio] = useState(user.bio || "");
     const [description, setDescription] = useState(user.description || "");
-    const [pictures, setPictures] = useState(user.profilePictures || [""]);
+    const [pictures, setPictures] = useState(user.profilePictures && user.profilePictures.length > 0 ? user.profilePictures : [""]);
     const { toast } = useToast();
     const { updateUser } = useAuth();
     const [isOpen, setIsOpen] = useState(false);
@@ -34,13 +32,23 @@ function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedU
     };
 
     const addPictureField = () => setPictures([...pictures, ""]);
+    
+    const removePictureField = (index: number) => {
+        if (pictures.length > 1) {
+            const newPictures = pictures.filter((_, i) => i !== index);
+            setPictures(newPictures);
+        } else {
+            setPictures([""]);
+        }
+    }
+
 
     const handleSave = () => {
         const updatedUser = { 
             ...user, 
             bio, 
             description, 
-            profilePictures: pictures.filter(p => p.trim() !== '') 
+            profilePictures: pictures.filter(p => p && p.trim() !== '') 
         };
         updateUser(updatedUser);
         onUpdate(updatedUser);
@@ -67,12 +75,15 @@ function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedU
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="description">Description</Label>
-                        <Textarea id="description" value={description} onChange={e => setDescription(e.target.value)} placeholder="Tell us more about yourself" />
+                        <Textarea id="description" value={description} onChange={e => setDescription(e.target.value)} placeholder="Tell us more about yourself" className="min-h-[120px]" />
                     </div>
                     <div className="grid gap-2">
                         <Label>Profile Pictures (URLs)</Label>
                         {pictures.map((pic, index) => (
-                            <Input key={index} value={pic} onChange={e => handlePictureChange(index, e.target.value)} placeholder="https://placehold.co/600x400.png" />
+                             <div key={index} className="flex items-center gap-2">
+                                <Input value={pic} onChange={e => handlePictureChange(index, e.target.value)} placeholder="https://placehold.co/600x400.png" />
+                                <Button variant="destructive" size="sm" onClick={() => removePictureField(index)} disabled={pictures.length === 1 && pic === ""}>X</Button>
+                            </div>
                         ))}
                          <Button variant="outline" size="sm" onClick={addPictureField}>Add another picture</Button>
                     </div>
@@ -108,84 +119,67 @@ export default function ProfilePage({ params }: { params: { username: string } }
   };
 
   const hasPictures = profileUser.profilePictures && profileUser.profilePictures.length > 0;
+  const mainPicture = hasPictures ? profileUser.profilePictures![0] : null;
+  const galleryPictures = hasPictures ? profileUser.profilePictures!.slice(1) : [];
 
   return (
-    <div className="space-y-8">
-      <Card className="overflow-hidden">
-        <div className="h-48 bg-muted-foreground/20 relative">
-             {hasPictures && (
-                <Image
-                    src={profileUser.profilePictures![0]}
-                    alt={`${profileUser.username}'s banner`}
-                    fill
-                    objectFit="cover"
-                    className="opacity-50 blur-sm"
-                    data-ai-hint="abstract background"
-                />
-            )}
-        </div>
-        <CardContent className="p-6 pt-0 -mt-16">
-            <div className="flex items-end gap-4">
-                 <Avatar className="h-32 w-32 border-4 border-background">
-                    <AvatarImage src={hasPictures ? profileUser.profilePictures![0] : ''} alt={profileUser.username} data-ai-hint="profile portrait" />
-                    <AvatarFallback className="text-5xl">{profileUser.username.charAt(0).toUpperCase()}</AvatarFallback>
-                </Avatar>
-                <div className="flex-grow pb-2">
-                    <h1 className="text-4xl font-headline font-bold">{profileUser.username}</h1>
-                    <p className="text-muted-foreground">{profileUser.bio}</p>
-                </div>
-                <div className="pb-2">
+    <div className="max-w-4xl mx-auto space-y-8">
+        <Card>
+            <CardContent className="p-6">
+                <div className="flex flex-col items-center gap-6">
+                    {mainPicture ? (
+                        <div className="w-full aspect-square max-w-md relative rounded-lg overflow-hidden border">
+                            <Image src={mainPicture} alt={profileUser.username} fill objectFit="cover" data-ai-hint="profile portrait" />
+                        </div>
+                    ) : (
+                         <div className="w-full aspect-square max-w-md relative rounded-lg overflow-hidden border bg-muted flex items-center justify-center">
+                            <UserIcon className="w-1/2 h-1/2 text-muted-foreground" />
+                        </div>
+                    )}
+                    <div className="text-center space-y-2">
+                         <h1 className="text-4xl font-headline font-bold">{profileUser.username}</h1>
+                         <p className="text-muted-foreground text-lg">{profileUser.bio}</p>
+                    </div>
                     {isOwnProfile ? (
                         <EditProfileDialog user={profileUser} onUpdate={handleProfileUpdate} />
                     ) : (
-                        <Button asChild>
+                        <Button asChild size="lg">
                             <Link href={`/messages/${profileUser.username}`}>
                                 <MessageCircle className="mr-2 h-4 w-4" /> Message
                             </Link>
                         </Button>
                     )}
                 </div>
-            </div>
-        </CardContent>
-      </Card>
-      
-      <div className="grid md:grid-cols-3 gap-8">
-        <div className="md:col-span-2 space-y-6">
-            <Card>
-                <CardContent className="p-6">
-                    <h2 className="text-2xl font-headline font-semibold mb-4">Description</h2>
-                    <p className="text-muted-foreground whitespace-pre-wrap">
-                        {profileUser.description || "No description provided."}
-                    </p>
+            </CardContent>
+        </Card>
+
+        <Card>
+            <CardHeader>
+                <CardTitle>Description</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p className="text-muted-foreground whitespace-pre-wrap">
+                    {profileUser.description || "No description provided."}
+                </p>
+            </CardContent>
+        </Card>
+
+        {galleryPictures.length > 0 && (
+             <Card>
+                <CardHeader>
+                    <CardTitle>Gallery</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        {galleryPictures.map((pic, index) => (
+                            <div key={index} className="aspect-square relative rounded-lg overflow-hidden border">
+                                <Image src={pic} alt={`Profile picture ${index + 2}`} fill objectFit="cover" data-ai-hint="lifestyle fashion" />
+                            </div>
+                        ))}
+                    </div>
                 </CardContent>
             </Card>
-        </div>
-        
-        <div className="space-y-6">
-            <Card>
-                 <CardContent className="p-6">
-                    <h2 className="text-2xl font-headline font-semibold mb-4">Gallery</h2>
-                    {hasPictures ? (
-                        <Carousel>
-                            <CarouselContent>
-                                {profileUser.profilePictures?.map((pic, index) => (
-                                    <CarouselItem key={index}>
-                                        <div className="aspect-square relative rounded-lg overflow-hidden border">
-                                            <Image src={pic} alt={`Profile picture ${index + 1}`} fill objectFit="cover" data-ai-hint="lifestyle fashion" />
-                                        </div>
-                                    </CarouselItem>
-                                ))}
-                            </CarouselContent>
-                            <CarouselPrevious />
-                            <CarouselNext />
-                        </Carousel>
-                    ) : (
-                        <p className="text-muted-foreground text-sm">No pictures in the gallery.</p>
-                    )}
-                </CardContent>
-            </Card>
-        </div>
-      </div>
+        )}
     </div>
   );
 }
