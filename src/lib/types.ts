@@ -13,6 +13,7 @@ export interface Post {
   author: string;
   text?: string;
   imageUrl?: string;
+  videoUrl?: string;
   createdAt: string;
   parentId?: string | null;
   likes?: string[];
