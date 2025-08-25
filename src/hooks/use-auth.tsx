@@ -168,9 +168,20 @@ export const useAuth = () => {
       return { success: false, message: 'Username is already taken.' };
     }
     const newUser: User = { username, password: password_input, bio: '', description: '', profilePictures: [], role: 'user' };
+    
+    // Manually create the next state to save it immediately
+    const nextState = authReducer(state, { type: 'SIGNUP_SUCCESS', payload: { user: newUser } });
+    
+    try {
+        localStorage.setItem(APP_STATE_KEY, JSON.stringify({ ...nextState, isLoading: undefined }));
+    } catch (error) {
+        console.error("Failed to save state to localStorage after signup", error);
+        return { success: false, message: 'Could not save new user.' };
+    }
+    
     dispatch({ type: 'SIGNUP_SUCCESS', payload: { user: newUser } });
     return { success: true };
-  }, [state.users, dispatch]);
+  }, [state, dispatch]);
 
   const logout = useCallback(() => {
     dispatch({ type: 'LOGOUT' });
@@ -295,3 +306,5 @@ export const useAuth = () => {
     getConversationList,
   };
 };
+
+    
