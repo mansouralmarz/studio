@@ -327,12 +327,12 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
     );
 }
 
-function CreatePostDialog({ onPost }: { onPost: () => void }) {
+function CreatePostForm({ onPost }: { onPost: () => void }) {
     const { addPost } = useAuth();
     const [newPostText, setNewPostText] = useState("");
     const [imageUris, setImageUris] = useState<string[]>([]);
     const { toast } = useToast();
-    const [isPostDialogOpen, setIsPostDialogOpen] = useState(false);
+    const fileInputRef = React.useRef<HTMLInputElement>(null);
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
@@ -349,12 +349,15 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
                 };
                 reader.readAsDataURL(file);
             });
-            setIsPostDialogOpen(true);
         }
     };
     
     const removeImage = (index: number) => {
         setImageUris(prev => prev.filter((_, i) => i !== index));
+        // Reset file input to allow re-selection of the same file
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
     }
 
     const handlePost = () => {
@@ -363,92 +366,68 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
             return;
         };
         addPost({ text: newPostText, imageUrls: imageUris });
-        resetAndClose();
+        resetForm();
         onPost();
         toast({ title: "Post created!" });
     };
     
-    const openPostDialog = () => {
-        if(newPostText.trim() || imageUris.length > 0) {
-            setIsPostDialogOpen(true);
+    const resetForm = () => {
+        setNewPostText("");
+        setImageUris([]);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
         }
-    }
-    
-    const resetAndClose = () => {
-        setIsPostDialogOpen(false);
-        setTimeout(() => {
-            setNewPostText("");
-            setImageUris([]);
-        }, 300);
     }
 
     return (
-        <>
-            <div className="w-full space-y-2">
-                <Textarea
-                    placeholder="What's on your mind?"
-                    className="bg-background border-0 focus-visible:ring-1 focus-visible:ring-primary"
-                    value={newPostText}
-                    onChange={(e) => setNewPostText(e.target.value)}
-                    onFocus={() => { if(newPostText) setIsPostDialogOpen(true); }}
-                />
-                <div className="flex justify-between items-center">
-                    <div className="flex gap-4">
-                        <Label htmlFor="post-image-upload" className="cursor-pointer">
-                            <ImageIcon className="text-muted-foreground" />
-                        </Label>
-                        <Input id="post-image-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} multiple />
-                    </div>
-                    <Button onClick={openPostDialog} disabled={!newPostText.trim() && imageUris.length === 0}>
-                        Post <Send className="ml-2 h-4 w-4" />
-                    </Button>
-                </div>
-            </div>
+        <div className="w-full space-y-4">
+            <Textarea
+                placeholder="What's on your mind?"
+                className="bg-background border-0 focus-visible:ring-1 focus-visible:ring-primary min-h-[80px]"
+                value={newPostText}
+                onChange={(e) => setNewPostText(e.target.value)}
+            />
             
-            <Dialog open={isPostDialogOpen} onOpenChange={setIsPostDialogOpen}>
-                <DialogContent onEscapeKeyDown={resetAndClose} onPointerDownOutside={resetAndClose}>
-                    <DialogHeader>
-                        <DialogTitle>Create Post</DialogTitle>
-                    </DialogHeader>
-                    <Textarea
-                        placeholder="What's on your mind?"
-                        className="min-h-[120px]"
-                        value={newPostText}
-                        onChange={(e) => setNewPostText(e.target.value)}
-                    />
-                    
-                    <div className="grid grid-cols-2 gap-2">
-                        {imageUris.map((uri, index) => (
-                            <div key={index} className="relative">
-                                <Image 
-                                    src={uri} 
-                                    alt={`Preview ${index}`} 
-                                    width={200} 
-                                    height={200} 
-                                    className="rounded-md object-contain"
-                                 />
-                                 <Button variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6" onClick={() => removeImage(index)}>
-                                    <X className="h-4 w-4" />
-                                </Button>
-                            </div>
-                        ))}
-                    </div>
-                    
-                    {imageUris.length < 2 && (
-                         <div className="grid w-full max-w-sm items-center gap-1.5">
-                            <Label htmlFor="post-image-upload-dialog">Add Image</Label>
-                            <Input id="post-image-upload-dialog" type="file" accept="image/*" onChange={handleFileChange} multiple />
+            {imageUris.length > 0 && (
+                <div className="grid grid-cols-2 gap-2">
+                    {imageUris.map((uri, index) => (
+                        <div key={index} className="relative">
+                            <Image 
+                                src={uri} 
+                                alt={`Preview ${index}`} 
+                                width={200} 
+                                height={200} 
+                                className="w-full h-auto rounded-md object-contain border"
+                             />
+                             <Button variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6" onClick={() => removeImage(index)}>
+                                <X className="h-4 w-4" />
+                            </Button>
                         </div>
-                    )}
-
-
-                    <DialogFooter>
-                        <Button variant="ghost" onClick={resetAndClose}>Cancel</Button>
-                        <Button onClick={handlePost} disabled={!newPostText.trim() && imageUris.length === 0}>Post</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </>
+                    ))}
+                </div>
+            )}
+            
+            <div className="flex justify-between items-center">
+                <div className="flex gap-4">
+                    <Label htmlFor="post-image-upload" className={cn("cursor-pointer", imageUris.length >= 2 && "cursor-not-allowed opacity-50")}>
+                        <ImageIcon className="text-muted-foreground" />
+                    </Label>
+                    <Input 
+                        id="post-image-upload" 
+                        type="file" 
+                        accept="image/*" 
+                        className="hidden" 
+                        onChange={handleFileChange} 
+                        multiple
+                        disabled={imageUris.length >= 2}
+                        ref={fileInputRef}
+                    />
+                </div>
+                <Button onClick={handlePost} disabled={!newPostText.trim() && imageUris.length === 0}>
+                    Post <Send className="ml-2 h-4 w-4" />
+                </Button>
+            </div>
+        </div>
     );
 }
 
@@ -487,7 +466,7 @@ export default function TimelinePage() {
               <AvatarImage src={user?.profilePictures?.[0]} data-ai-hint="profile picture" />
               <AvatarFallback>{user?.username.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
-            <CreatePostDialog onPost={handlePostCreated} />
+            <CreatePostForm onPost={handlePostCreated} />
           </div>
         </CardContent>
       </Card>
@@ -508,3 +487,5 @@ export default function TimelinePage() {
     </div>
   );
 }
+
+    
