@@ -6,6 +6,7 @@ import type { User, Post, Hotspot, Message } from '@/lib/types';
 import { seedData } from '@/lib/seed-data';
 
 const APP_STATE_KEY = 'enclave-app-state';
+const REFERRAL_CODE = "hmmmwhatareferral9";
 
 // 1. State and Action Types
 interface AuthState {
@@ -25,6 +26,7 @@ type Action =
   | { type: 'SIGNUP_SUCCESS'; payload: { user: User } }
   | { type: 'UPDATE_USER'; payload: { updatedUser: User } }
   | { type: 'DELETE_USER'; payload: { username: string } }
+  | { type: 'APPROVE_USER'; payload: { username: string } }
   | { type: 'ADD_POST'; payload: { post: Post } }
   | { type: 'UPDATE_POST'; payload: { updatedPost: Post } }
   | { type: 'DELETE_POST'; payload: { postId: string } }
@@ -41,7 +43,7 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
     case 'LOGOUT':
       return { ...state, currentUser: null, isAuthenticated: false };
     case 'SIGNUP_SUCCESS':
-        const newUser = { ...action.payload.user, role: 'user' as const };
+        const newUser = { ...action.payload.user };
         return { ...state, users: [...state.users, newUser] };
     case 'UPDATE_USER': {
       const { updatedUser } = action.payload;
@@ -66,6 +68,12 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
             // If the deleted user is the current user, log them out.
             currentUser: state.currentUser?.username === username ? null : state.currentUser,
             isAuthenticated: state.currentUser?.username === username ? false : state.isAuthenticated,
+        };
+    }
+    case 'APPROVE_USER': {
+        return {
+            ...state,
+            users: state.users.map(u => u.username === action.payload.username ? { ...u, status: 'active' } : u)
         };
     }
     case 'ADD_POST':
@@ -152,23 +160,41 @@ export const useAuth = () => {
   }
   const { state, dispatch } = context;
 
-  const login = useCallback(async (username: string, password_input: string): Promise<boolean> => {
+  const login = useCallback(async (username: string, password_input: string): Promise<{ success: boolean; status?: 'active' | 'pending'; message?: string; }> => {
     const userToLogin = state.users.find(u => u.username === username && u.password === password_input);
     if (userToLogin) {
-      dispatch({ type: 'LOGIN_SUCCESS', payload: { user: userToLogin } });
-      return true;
+      if (userToLogin.status === 'pending') {
+        dispatch({ type: 'LOGIN_SUCCESS', payload: { user: userToLogin } });
+        return { success: true, status: 'pending' };
+      }
+      if (userToLogin.status === 'active') {
+        dispatch({ type: 'LOGIN_SUCCESS', payload: { user: userToLogin } });
+        return { success: true, status: 'active' };
+      }
     }
-    return false;
+    return { success: false, message: 'Invalid username or password.' };
   }, [state.users, dispatch]);
 
-  const signup = useCallback(async (username: string, password_input: string): Promise<{ success: boolean; message?: string }> => {
+  const signup = useCallback(async (username: string, password_input: string, referralCode?: string): Promise<{ success: boolean; status?: 'active' | 'pending', message?: string }> => {
     if (state.users.find(u => u.username === username)) {
       return { success: false, message: 'Username is already taken.' };
     }
-    const newUser: User = { username, password: password_input, bio: '', description: '', profilePictures: [], role: 'user' };
+    
+    const status = referralCode === REFERRAL_CODE ? 'active' : 'pending';
+
+    const newUser: User = { 
+        username, 
+        password: password_input, 
+        bio: '', 
+        description: '', 
+        profilePictures: [], 
+        role: 'user', 
+        status,
+        socialMediaLinks: [],
+    };
     
     dispatch({ type: 'SIGNUP_SUCCESS', payload: { user: newUser } });
-    return { success: true };
+    return { success: true, status };
   }, [state.users, dispatch]);
 
   const logout = useCallback(() => {
@@ -177,6 +203,10 @@ export const useAuth = () => {
 
   const updateUser = useCallback((updatedUser: User) => {
     dispatch({ type: 'UPDATE_USER', payload: { updatedUser } });
+  }, [dispatch]);
+  
+  const approveUser = useCallback((username: string) => {
+    dispatch({ type: 'APPROVE_USER', payload: { username } });
   }, [dispatch]);
 
   const deleteUser = useCallback((username: string) => {
@@ -188,7 +218,7 @@ export const useAuth = () => {
   }, [state.users]);
   
   const addPost = useCallback(({ text, imageUrl, parentId }: { text?: string; imageUrl?: string, parentId?: string | null; }) => {
-    if (!state.currentUser) return;
+    if (!state.currentUser || state.currentUser.status !== 'active') return;
     const newPost: Post = {
       id: Date.now().toString(),
       author: state.currentUser.username,
@@ -219,7 +249,7 @@ export const useAuth = () => {
   }, [state.posts]);
 
   const addHotspot = useCallback(({ location, description }: { location: string; description: string; }) => {
-    if (!state.currentUser) return;
+    if (!state.currentUser || state.currentUser.status !== 'active') return;
     const newHotspot: Hotspot = {
       id: Date.now().toString(),
       author: state.currentUser.username,
@@ -235,7 +265,7 @@ export const useAuth = () => {
   }, [state.hotspots]);
   
   const addMessage = useCallback((receiver: string, text: string) => {
-     if (!state.currentUser) return;
+     if (!state.currentUser || state.currentUser.status !== 'active') return;
     const newMessage: Message = {
         id: Date.now().toString(),
         sender: state.currentUser.username,
@@ -293,6 +323,7 @@ export const useAuth = () => {
     signup,
     logout,
     updateUser,
+    approveUser,
     deleteUser,
     getUser,
     addPost,
@@ -308,5 +339,3 @@ export const useAuth = () => {
     canModerate,
   };
 };
-
-    
