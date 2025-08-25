@@ -6,10 +6,58 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Users, MessageSquareDashed } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { Users, MessageSquareDashed, PlusCircle } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import type { User } from "@/lib/types";
+import { useState } from "react";
+
+function NewConversationDialog() {
+    const { users, user: currentUser } = useAuth();
+    const router = useRouter();
+    const [isOpen, setIsOpen] = useState(false);
+
+    const otherUsers = users.filter(u => u.username !== currentUser?.username);
+
+    const handleUserSelect = (user: User) => {
+        router.push(`/messages/${user.username}`);
+        setIsOpen(false);
+    }
+
+    return (
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DialogTrigger asChild>
+                <Button variant="ghost" size="icon">
+                    <PlusCircle className="h-5 w-5" />
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Start a new conversation</DialogTitle>
+                </DialogHeader>
+                <ScrollArea className="max-h-[60vh]">
+                    <div className="space-y-2 p-1">
+                        {otherUsers.map(user => (
+                            <div key={user.username} onClick={() => handleUserSelect(user)} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted cursor-pointer">
+                                 <Avatar>
+                                    <AvatarImage src={user.profilePictures?.[0]} data-ai-hint="profile picture" />
+                                    <AvatarFallback>
+                                        {user.username.charAt(0).toUpperCase()}
+                                    </AvatarFallback>
+                                </Avatar>
+                                <span className="font-medium">{user.username}</span>
+                            </div>
+                        ))}
+                    </div>
+                </ScrollArea>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
 
 function ConversationList() {
   const { getConversationList, user: currentUser } = useAuth();
@@ -18,8 +66,9 @@ function ConversationList() {
 
   return (
     <Card className="h-full flex flex-col">
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2"><Users /> Conversations</CardTitle>
+        <NewConversationDialog />
       </CardHeader>
       <ScrollArea className="flex-1">
         <div className="p-2 space-y-1">
@@ -98,5 +147,3 @@ export default function MessagesLayout({ children }: { children: React.ReactNode
         </div>
     );
 }
-
-    
