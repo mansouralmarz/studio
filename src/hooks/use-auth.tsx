@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useReducer, useEffect, ReactNode, useCallback } from 'react';
 import type { User, Post, Hotspot, Message } from '@/lib/types';
-import { seedData } from '@/lib/seed-data';
+import { seedData, seedUsers } from '@/lib/seed-data';
 
 const APP_STATE_KEY = 'enclave-app-state';
 const REFERRAL_CODE = "hmmmwhatareferral9";
@@ -125,8 +125,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (savedStateJSON) {
         const savedState = JSON.parse(savedStateJSON);
         
-        // This check ensures that if the seed data is updated, the app can reset.
-        const adminUserExists = savedState.users?.some((u: User) => u.username === 'Donotfuckingtrashthis' && u.password === 'DiD$Ijust/FuckingDo.This?!');
+        const adminUserExists = savedState.users?.some((u: User) => u.username === 'Donotfuckingtrashthis');
         if (!adminUserExists) {
             localStorage.removeItem(APP_STATE_KEY);
             dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
@@ -149,7 +148,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!state.isLoading) {
       try {
-        const stateToSave = { ...state, isLoading: undefined }; // Don't persist loading state
+        const stateToSave = { ...state, isLoading: undefined, users: state.users.map(({password, ...user}) => user) }; // Don't persist loading state or passwords
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
       } catch (error) {
         console.error("Failed to save state to localStorage", error);
@@ -169,14 +168,22 @@ export const useAuth = () => {
   const { state, dispatch } = context;
 
   const login = useCallback(async (username: string, password_input: string): Promise<{ success: boolean; status?: 'active' | 'pending'; message?: string; }> => {
-    const userToLogin = state.users.find(u => u.username === username && u.password === password_input);
+    const userInSeed = seedUsers.find(u => u.username === username && u.password === password_input);
+    const userInState = state.users.find(u => u.username === username);
+    
+    // Check against seed data first for original users, then check against state for new users
+    const userToLogin = userInSeed || state.users.find(u => u.username === username && u.password === password_input);
+
     if (userToLogin) {
-      if (userToLogin.status === 'pending') {
-        dispatch({ type: 'LOGIN_SUCCESS', payload: { user: userToLogin } });
+      // We must use the user object from the current state to preserve status updates
+      const liveUserRecord = state.users.find(u => u.username === username) || userToLogin;
+
+      if (liveUserRecord.status === 'pending') {
+        dispatch({ type: 'LOGIN_SUCCESS', payload: { user: liveUserRecord } });
         return { success: true, status: 'pending' };
       }
-      if (userToLogin.status === 'active') {
-        dispatch({ type: 'LOGIN_SUCCESS', payload: { user: userToLogin } });
+      if (liveUserRecord.status === 'active') {
+        dispatch({ type: 'LOGIN_SUCCESS', payload: { user: liveUserRecord } });
         return { success: true, status: 'active' };
       }
     }
@@ -357,4 +364,5 @@ export const useAuth = () => {
   };
 };
 
+    
     
