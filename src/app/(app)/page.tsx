@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, ChangeEvent, useRef } from "react";
+import { useState, ChangeEvent, useRef, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import type { Post } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -487,5 +487,7 @@ export default function TimelinePage() {
     </div>
   );
 }
+
+    
 
     
