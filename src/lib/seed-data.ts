@@ -63,7 +63,7 @@ export const seedPosts: Post[] = [
     id: 'p1',
     author: 'aurora',
     text: 'Just finished a new piece. The colors feel alive tonight.',
-    imageUrl: 'https://placehold.co/800x450.png',
+    imageUrls: ['https://placehold.co/800x450.png'],
     createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
     parentId: null,
     likes: ['neo', 'luna']
@@ -88,7 +88,7 @@ export const seedPosts: Post[] = [
     id: 'p4',
     author: 'rex',
     text: 'View from the summit. Worth every step.',
-    imageUrl: 'https://placehold.co/800x600.png',
+    imageUrls: ['https://placehold.co/800x600.png'],
     createdAt: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     parentId: null,
     likes: ['aurora', 'luna', 'neo']

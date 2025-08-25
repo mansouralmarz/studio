@@ -155,8 +155,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
              const seedPost = seedData.posts.find(sp => sp.id === post.id);
              return {
                 ...post,
-                imageUrl: seedPost?.imageUrl,
-                videoUrl: seedPost?.videoUrl,
+                imageUrls: seedPost?.imageUrls,
              };
         });
 
@@ -185,7 +184,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           ...state,
           isLoading: undefined, // Don't persist loading state
           users: state.users.map(({ password, profilePictures, ...user }) => user), // Omit password and pictures
-          posts: state.posts.map(({ imageUrl, videoUrl, ...post }) => post), // Omit media URLs
+          posts: state.posts.map(({ imageUrls, ...post }) => post), // Omit media URLs
         };
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
       } catch (error) {
@@ -261,14 +260,13 @@ export const useAuth = () => {
     return state.users.find(u => u.username === username) || null;
   }, [state.users]);
   
-  const addPost = useCallback(({ text, imageUrl, videoUrl, parentId }: { text?: string; imageUrl?: string, videoUrl?: string, parentId?: string | null; }) => {
+  const addPost = useCallback(({ text, imageUrls, parentId }: { text?: string; imageUrls?: string[], parentId?: string | null; }) => {
     if (!state.currentUser) return;
     const newPost: Post = {
       id: Date.now().toString(),
       author: state.currentUser.username,
       text,
-      imageUrl,
-      videoUrl,
+      imageUrls,
       createdAt: new Date().toISOString(),
       parentId: parentId || null,
       likes: []

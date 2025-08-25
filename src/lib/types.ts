@@ -12,8 +12,7 @@ export interface Post {
   id: string;
   author: string;
   text?: string;
-  imageUrl?: string;
-  videoUrl?: string;
+  imageUrls?: string[];
   createdAt: string;
   parentId?: string | null;
   likes?: string[];

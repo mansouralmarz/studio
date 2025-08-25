@@ -11,7 +11,7 @@ import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Image from "next/image";
 import { formatDistanceToNow } from "date-fns";
-import { ImageIcon, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart } from "lucide-react";
+import { ImageIcon, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
@@ -42,28 +42,39 @@ import { Label } from "@/components/ui/label";
 
 function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost: Post) => void }) {
     const [text, setText] = useState(post.text || "");
-    const [imageUri, setImageUri] = useState(post.imageUrl || "");
+    const [imageUris, setImageUris] = useState(post.imageUrls || []);
     const { updatePost } = useAuth();
     const { toast } = useToast();
     const [isOpen, setIsOpen] = useState(false);
 
-    const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (loadEvent) => {
-                setImageUri(loadEvent.target?.result as string);
-            };
-            reader.readAsDataURL(file);
+    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files) {
+            if (imageUris.length + e.target.files.length > 2) {
+                toast({ variant: "destructive", title: "You can upload a maximum of 2 images." });
+                return;
+            }
+            Array.from(e.target.files).forEach(file => {
+                 const reader = new FileReader();
+                reader.onload = (loadEvent) => {
+                    const result = loadEvent.target?.result as string;
+                    setImageUris(prev => [...prev, result]);
+                };
+                reader.readAsDataURL(file);
+            })
         }
     };
+    
+    const removeImage = (index: number) => {
+        setImageUris(prev => prev.filter((_, i) => i !== index));
+    }
+
 
     const handleSave = () => {
-        if (!text.trim() && !imageUri.trim()) {
+        if (!text.trim() && imageUris.length === 0) {
             toast({ variant: "destructive", title: "Post cannot be empty." });
             return;
         }
-        const updatedPost = { ...post, text, imageUrl: imageUri };
+        const updatedPost = { ...post, text, imageUrls: imageUris };
         updatePost(updatedPost);
         onUpdate(updatedPost);
         toast({ title: "Post updated!" });
@@ -87,11 +98,20 @@ function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost
                     placeholder="What's on your mind?"
                 />
                 
-                {imageUri && <Image src={imageUri} alt="Preview" width={400} height={400} className="rounded-md object-contain" />}
+                <div className="grid grid-cols-2 gap-2">
+                    {imageUris.map((uri, index) => (
+                        <div key={index} className="relative">
+                            <Image src={uri} alt="Preview" width={200} height={200} className="rounded-md object-contain" />
+                            <Button variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6" onClick={() => removeImage(index)}>
+                                <X className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    ))}
+                </div>
                 
                 <div className="grid w-full max-w-sm items-center gap-1.5">
-                    <Label htmlFor="picture">Image</Label>
-                    <Input id="picture" type="file" accept="image/*" onChange={handleFileChange} />
+                    <Label htmlFor="picture-edit">Image</Label>
+                    <Input id="picture-edit" type="file" accept="image/*" onChange={handleFileChange} multiple disabled={imageUris.length >= 2} />
                 </div>
 
                 <DialogFooter>
@@ -204,7 +224,6 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
     const handleLike = () => {
         if (!user) return;
         likePost(post.id);
-        // We rely on the parent component re-rendering to see the change
         onUpdate({
             ...post,
             likes: hasLiked 
@@ -244,25 +263,22 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
             </CardHeader>
             <CardContent className="px-4 pb-4 space-y-4">
                 {post.text && <p className="whitespace-pre-wrap">{post.text}</p>}
-                {post.imageUrl && (
-                    <div className="relative aspect-video rounded-lg overflow-hidden border">
-                    <Image
-                        src={post.imageUrl}
-                        alt="Post content"
-                        fill
-                        objectFit="cover"
-                        data-ai-hint="social media post"
-                    />
-                    </div>
-                )}
-                 {post.videoUrl && (
-                    <div className="relative aspect-video rounded-lg overflow-hidden border">
-                        <video
-                            src={post.videoUrl}
-                            controls
-                            className="w-full h-full object-contain"
-                            data-ai-hint="social media video"
-                        />
+                {post.imageUrls && post.imageUrls.length > 0 && (
+                     <div className={cn(
+                        "grid gap-2",
+                        post.imageUrls.length === 1 ? "grid-cols-1" : "grid-cols-2",
+                    )}>
+                        {post.imageUrls.map((url, index) => (
+                             <div key={index} className="relative aspect-video rounded-lg overflow-hidden border">
+                                <Image
+                                    src={url}
+                                    alt={`Post content ${index + 1}`}
+                                    fill
+                                    objectFit="cover"
+                                    data-ai-hint="social media post"
+                                />
+                            </div>
+                        ))}
                     </div>
                 )}
             </CardContent>
@@ -314,48 +330,55 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
 function CreatePostDialog({ onPost }: { onPost: () => void }) {
     const { addPost } = useAuth();
     const [newPostText, setNewPostText] = useState("");
-    const [imageUri, setImageUri] = useState<string | null>(null);
+    const [imageUris, setImageUris] = useState<string[]>([]);
     const { toast } = useToast();
     const [isPostDialogOpen, setIsPostDialogOpen] = useState(false);
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (loadEvent) => {
-                const result = loadEvent.target?.result as string;
-                setImageUri(result);
-                setIsPostDialogOpen(true); // Open dialog when file is selected
-            };
-            reader.readAsDataURL(file);
+        if (e.target.files) {
+            if (imageUris.length + e.target.files.length > 2) {
+                toast({ variant: "destructive", title: "You can upload a maximum of 2 images." });
+                return;
+            }
+            const files = Array.from(e.target.files);
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (loadEvent) => {
+                    const result = loadEvent.target?.result as string;
+                    setImageUris(prev => [...prev, result]);
+                };
+                reader.readAsDataURL(file);
+            });
+            setIsPostDialogOpen(true);
         }
     };
     
+    const removeImage = (index: number) => {
+        setImageUris(prev => prev.filter((_, i) => i !== index));
+    }
 
     const handlePost = () => {
-        if (!newPostText.trim() && !imageUri) {
+        if (!newPostText.trim() && imageUris.length === 0) {
             toast({ variant: "destructive", title: "Post cannot be empty." });
             return;
         };
-        addPost({ text: newPostText, imageUrl: imageUri || undefined });
+        addPost({ text: newPostText, imageUrls: imageUris });
         resetAndClose();
         onPost();
         toast({ title: "Post created!" });
     };
     
     const openPostDialog = () => {
-        // Open dialog if there's text or any media selected
-        if(newPostText.trim() || imageUri) {
+        if(newPostText.trim() || imageUris.length > 0) {
             setIsPostDialogOpen(true);
         }
     }
     
     const resetAndClose = () => {
         setIsPostDialogOpen(false);
-        // Delay reset to avoid flicker
         setTimeout(() => {
             setNewPostText("");
-            setImageUri(null);
+            setImageUris([]);
         }, 300);
     }
 
@@ -374,9 +397,9 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
                         <Label htmlFor="post-image-upload" className="cursor-pointer">
                             <ImageIcon className="text-muted-foreground" />
                         </Label>
-                        <Input id="post-image-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+                        <Input id="post-image-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} multiple />
                     </div>
-                    <Button onClick={openPostDialog} disabled={!newPostText.trim() && !imageUri}>
+                    <Button onClick={openPostDialog} disabled={!newPostText.trim() && imageUris.length === 0}>
                         Post <Send className="ml-2 h-4 w-4" />
                     </Button>
                 </div>
@@ -393,22 +416,35 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
                         value={newPostText}
                         onChange={(e) => setNewPostText(e.target.value)}
                     />
-                    {imageUri && (
-                        <div className="flex flex-col gap-2">
-                            <Label>Preview</Label>
-                            <Image 
-                                src={imageUri} 
-                                alt="Preview" 
-                                width={400} 
-                                height={400} 
-                                className="rounded-md object-contain"
-                             />
+                    
+                    <div className="grid grid-cols-2 gap-2">
+                        {imageUris.map((uri, index) => (
+                            <div key={index} className="relative">
+                                <Image 
+                                    src={uri} 
+                                    alt={`Preview ${index}`} 
+                                    width={200} 
+                                    height={200} 
+                                    className="rounded-md object-contain"
+                                 />
+                                 <Button variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6" onClick={() => removeImage(index)}>
+                                    <X className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        ))}
+                    </div>
+                    
+                    {imageUris.length < 2 && (
+                         <div className="grid w-full max-w-sm items-center gap-1.5">
+                            <Label htmlFor="post-image-upload-dialog">Add Image</Label>
+                            <Input id="post-image-upload-dialog" type="file" accept="image/*" onChange={handleFileChange} multiple />
                         </div>
                     )}
-                    
+
+
                     <DialogFooter>
                         <Button variant="ghost" onClick={resetAndClose}>Cancel</Button>
-                        <Button onClick={handlePost} disabled={!newPostText.trim() && !imageUri}>Post</Button>
+                        <Button onClick={handlePost} disabled={!newPostText.trim() && imageUris.length === 0}>Post</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -472,5 +508,3 @@ export default function TimelinePage() {
     </div>
   );
 }
-
-    
