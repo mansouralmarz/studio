@@ -4,7 +4,6 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "./ui/button";
 import {
   Home,
   MapPin,
@@ -21,7 +20,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
 
 
 export function AppHeader() {
@@ -35,13 +35,13 @@ export function AppHeader() {
   };
 
   const topNavItems = [
-    { href: "/", label: "Timeline", icon: Home },
     { href: "/hotspot", label: "Hotspot", icon: MapPin },
+    { href: "/", label: "Timeline", icon: Home },
     { href: "/participants", label: "Participants", icon: Users },
   ];
 
   return (
-    <header className="sticky top-0 z-10 flex items-center justify-between p-4 border-b bg-background/80 backdrop-blur-sm">
+    <header className="sticky top-0 z-10 flex items-center justify-between p-4 bg-background/80 backdrop-blur-sm">
         <Link href="/" className="flex items-center gap-2">
             <LockKeyhole className="h-7 w-7 text-primary" />
             <h1 className="text-xl font-headline font-bold text-primary hidden sm:block">
@@ -50,18 +50,34 @@ export function AppHeader() {
         </Link>
         
         <div className="absolute left-1/2 -translate-x-1/2">
-             <Tabs value={pathname}>
-                <TabsList>
+             <div className="relative">
+                <div className="flex space-x-1 rounded-full bg-muted p-1">
                     {topNavItems.map(item => (
-                        <TabsTrigger value={item.href} asChild key={item.href}>
-                             <Link href={item.href} className="flex flex-col sm:flex-row sm:gap-2 h-full items-center justify-center p-2">
-                                <item.icon className="h-5 w-5" />
-                                <span className="hidden sm:block text-sm">{item.label}</span>
-                            </Link>
-                        </TabsTrigger>
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            className={cn(
+                                "relative rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition focus-visible:outline-2",
+                                "flex items-center gap-2"
+                            )}
+                            style={{
+                                WebkitTapHighlightColor: "transparent",
+                            }}
+                        >
+                             {pathname === item.href && (
+                                <motion.span
+                                    layoutId="bubble"
+                                    className="absolute inset-0 z-10 bg-background shadow"
+                                    style={{ borderRadius: 9999 }}
+                                    transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                                />
+                            )}
+                            <item.icon className={cn("h-5 w-5 relative z-20 transition-colors", pathname === item.href ? "text-foreground" : "")} />
+                            <span className={cn("hidden sm:block relative z-20 transition-colors", pathname === item.href ? "text-foreground" : "")}>{item.label}</span>
+                        </Link>
                     ))}
-                </TabsList>
-            </Tabs>
+                </div>
+            </div>
         </div>
 
 
