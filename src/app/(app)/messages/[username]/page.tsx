@@ -14,6 +14,7 @@ import { Send, ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import Link from 'next/link';
+import MessagesPage from '../page';
 
 export default function ConversationPage({ params: { username } }: { params: { username: string } }) {
   const { user: currentUser, users, getMessages, addMessage } = useAuth();
@@ -49,58 +50,64 @@ export default function ConversationPage({ params: { username } }: { params: { u
   if (otherUser === null) return notFound();
 
   return (
-     <div className="h-full md:h-[calc(100vh-6rem)]">
-      <Card className="h-full flex flex-col">
-        <div className="p-4 border-b flex items-center gap-4">
-            <Button variant="ghost" size="icon" className="md:hidden" onClick={() => router.push('/messages')}>
-                <ArrowLeft />
-            </Button>
-            <Avatar>
-                <AvatarImage src={otherUser.profilePictures?.[0]} data-ai-hint="profile picture" />
-                <AvatarFallback>{otherUser.username.charAt(0).toUpperCase()}</AvatarFallback>
-            </Avatar>
-            <h3 className="text-xl font-bold font-headline">{otherUser.username}</h3>
-        </div>
-        <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
-            <div className="space-y-4">
-                {messages.map((msg) => (
-                    <div
-                        key={msg.id}
-                        className={cn(
-                            "flex items-end gap-2 max-w-lg",
-                            msg.sender === currentUser?.username ? 'ml-auto flex-row-reverse' : 'mr-auto'
-                        )}
-                    >
-                        <div className={cn(
-                            "rounded-lg px-4 py-2",
-                            msg.sender === currentUser?.username ? 'bg-primary text-primary-foreground' : 'bg-muted'
-                        )}>
-                            <p>{msg.text}</p>
-                            <p className="text-xs opacity-70 mt-1 text-right">
-                                {format(new Date(msg.createdAt), 'p')}
-                            </p>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </ScrollArea>
-        <div className="p-4 border-t">
-            <form
-                onSubmit={(e) => { e.preventDefault(); handleSendMessage(); }}
-                className="flex gap-2"
-            >
-                <Input
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    placeholder={`Message ${otherUser.username}`}
-                    autoComplete="off"
-                />
-                <Button type="submit" disabled={!newMessage.trim()}>
-                    Send <Send className="ml-2 h-4 w-4" />
-                </Button>
-            </form>
-        </div>
-      </Card>
+     <div className="h-full md:h-[calc(100vh-6rem)] md:grid md:grid-cols-3">
+       <div className="hidden md:block md:col-span-1">
+          {/* This part will be hidden on mobile */}
+          <MessagesPage />
+       </div>
+       <div className="h-full md:col-span-2">
+        <Card className="h-full flex flex-col">
+          <div className="p-4 border-b flex items-center gap-4">
+              <Button variant="ghost" size="icon" className="md:hidden" onClick={() => router.push('/messages')}>
+                  <ArrowLeft />
+              </Button>
+              <Avatar>
+                  <AvatarImage src={otherUser.profilePictures?.[0]} data-ai-hint="profile picture" />
+                  <AvatarFallback>{otherUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+              </Avatar>
+              <h3 className="text-xl font-bold font-headline">{otherUser.username}</h3>
+          </div>
+          <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
+              <div className="space-y-4">
+                  {messages.map((msg) => (
+                      <div
+                          key={msg.id}
+                          className={cn(
+                              "flex items-end gap-2 max-w-lg",
+                              msg.sender === currentUser?.username ? 'ml-auto flex-row-reverse' : 'mr-auto'
+                          )}
+                      >
+                          <div className={cn(
+                              "rounded-lg px-4 py-2",
+                              msg.sender === currentUser?.username ? 'bg-primary text-primary-foreground' : 'bg-muted'
+                          )}>
+                              <p>{msg.text}</p>
+                              <p className="text-xs opacity-70 mt-1 text-right">
+                                  {format(new Date(msg.createdAt), 'p')}
+                              </p>
+                          </div>
+                      </div>
+                  ))}
+              </div>
+          </ScrollArea>
+          <div className="p-4 border-t">
+              <form
+                  onSubmit={(e) => { e.preventDefault(); handleSendMessage(); }}
+                  className="flex gap-2"
+              >
+                  <Input
+                      value={newMessage}
+                      onChange={(e) => setNewMessage(e.target.value)}
+                      placeholder={`Message ${otherUser.username}`}
+                      autoComplete="off"
+                  />
+                  <Button type="submit" disabled={!newMessage.trim()}>
+                      Send <Send className="ml-2 h-4 w-4" />
+                  </Button>
+              </form>
+          </div>
+        </Card>
+       </div>
     </div>
   );
 }
