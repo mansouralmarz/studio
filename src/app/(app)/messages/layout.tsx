@@ -65,11 +65,13 @@ function NewConversationDialog() {
 function DeleteConversationAlert({ username, onDeleted }: { username: string, onDeleted: () => void }) {
     const { deleteConversation } = useAuth();
     const { toast } = useToast();
+    const router = useRouter();
 
     const handleDelete = () => {
         deleteConversation(username);
         toast({ title: "Conversation deleted", description: "The chat history has been cleared." });
         onDeleted();
+        router.push('/messages');
     };
 
     return (
@@ -96,24 +98,13 @@ function DeleteConversationAlert({ username, onDeleted }: { username: string, on
 }
 
 function ConversationList() {
-  const { conversationList, user: currentUser, getConversationList } = useAuth();
-  const [conversations, setConversations] = useState(getConversationList());
+  const { conversationList, user: currentUser } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
 
-  // Use the conversationList from the hook as it's state-managed
-  // and will update automatically.
-  const convos = useAuth().conversationList;
-
   const handleConversationDeleted = () => {
-    // The hook will update the list, no need to manually refresh here.
-    // If the currently viewed chat is deleted, navigate back to the root message page
-     if (!pathname.startsWith('/messages/')) return;
-     const deletedUsername = pathname.split('/')[3];
-     const conversationExists = convos.some(c => c.user.username === deletedUsername);
-     if (!conversationExists) {
-        router.push('/messages');
-     }
+    // The hook will update the list, and we navigate away.
+    // No need to manually refresh here.
   }
 
   return (
@@ -124,15 +115,15 @@ function ConversationList() {
       </CardHeader>
       <ScrollArea className="flex-1">
         <div className="p-2 space-y-1">
-          {convos.length === 0 ? (
+          {conversationList.length === 0 ? (
              <div className="text-center py-24 text-muted-foreground">
                 <MessageSquareDashed className="mx-auto h-12 w-12" />
                 <p className="font-bold mt-4 text-lg">No conversations yet.</p>
-                <p>Start a new chat from a user's profile.</p>
+                <p>Start a new chat with someone.</p>
             </div>
           ) : (
-            convos.map(({ user, lastMessage }) => {
-              if (!user) return null;
+            conversationList.map(({ user, lastMessage }) => {
+              if (!user || !lastMessage) return null;
               const isActive = pathname === `/messages/${user.username}`;
               const messageContent = lastMessage.imageUrl && !lastMessage.text 
                 ? <span className="flex items-center gap-1"><ImageIcon className="h-4 w-4" /> Photo</span>
