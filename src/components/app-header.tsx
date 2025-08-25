@@ -41,73 +41,75 @@ export function AppHeader() {
   ];
 
   return (
-    <header className="sticky top-0 z-10 flex items-center justify-between p-4 bg-background/80 backdrop-blur-sm">
-        <Link href="/" className="flex items-center gap-2">
-            <LockKeyhole className="h-7 w-7 text-primary" />
-            <h1 className="text-xl font-headline font-bold text-primary hidden sm:block">
-                Enclave
-            </h1>
-        </Link>
-        
-        <div className="absolute left-1/2 -translate-x-1/2">
-             <div className="relative">
-                <div className="flex space-x-1 rounded-full bg-muted p-1">
-                    {topNavItems.map(item => (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            className={cn(
-                                "relative rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition focus-visible:outline-2",
-                                "flex items-center gap-2"
-                            )}
-                            style={{
-                                WebkitTapHighlightColor: "transparent",
-                            }}
-                        >
-                             {pathname === item.href && (
-                                <motion.span
-                                    layoutId="bubble"
-                                    className="absolute inset-0 z-10 bg-background shadow"
-                                    style={{ borderRadius: 9999 }}
-                                    transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                                />
-                            )}
-                            <item.icon className={cn("h-5 w-5 relative z-20 transition-colors", pathname === item.href ? "text-foreground" : "")} />
-                            <span className={cn("hidden sm:block relative z-20 transition-colors", pathname === item.href ? "text-foreground" : "")}>{item.label}</span>
-                        </Link>
-                    ))}
+    <header className="sticky top-0 z-10 animated-gradient-header shadow-lg">
+        <div className="flex items-center justify-between p-4 bg-background/60 backdrop-blur-sm">
+            <Link href="/" className="flex items-center gap-2">
+                <LockKeyhole className="h-7 w-7 text-primary" />
+                <h1 className="text-xl font-headline font-bold text-primary hidden sm:block">
+                    Enclave
+                </h1>
+            </Link>
+            
+            <div className="absolute left-1/2 -translate-x-1/2">
+                <div className="relative">
+                    <div className="flex space-x-1 rounded-full bg-muted/80 p-1">
+                        {topNavItems.map(item => (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                className={cn(
+                                    "relative rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition focus-visible:outline-2",
+                                    "flex items-center gap-2"
+                                )}
+                                style={{
+                                    WebkitTapHighlightColor: "transparent",
+                                }}
+                            >
+                                {pathname === item.href && (
+                                    <motion.span
+                                        layoutId="bubble"
+                                        className="absolute inset-0 z-10 bg-background shadow"
+                                        style={{ borderRadius: 9999 }}
+                                        transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                                    />
+                                )}
+                                <item.icon className={cn("h-5 w-5 relative z-20 transition-colors", pathname === item.href ? "text-foreground" : "")} />
+                                <span className={cn("hidden sm:block relative z-20 transition-colors", pathname === item.href ? "text-foreground" : "")}>{item.label}</span>
+                            </Link>
+                        ))}
+                    </div>
                 </div>
             </div>
+
+
+            {user && (
+            <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <button>
+                            <Avatar>
+                                <AvatarImage
+                                src={user.profilePictures?.[0]}
+                                alt={user.username}
+                                data-ai-hint="profile picture"
+                                />
+                                <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                        </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem asChild>
+                            <Link href={`/profile/${user.username}`}>Profile</Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={handleLogout}>
+                            <LogOut className="mr-2 h-4 w-4" />
+                            <span>Logout</span>
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            )}
         </div>
-
-
-        {user && (
-           <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <button>
-                        <Avatar>
-                            <AvatarImage
-                            src={user.profilePictures?.[0]}
-                            alt={user.username}
-                            data-ai-hint="profile picture"
-                            />
-                            <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                    </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>My Account</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                        <Link href={`/profile/${user.username}`}>Profile</Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleLogout}>
-                        <LogOut className="mr-2 h-4 w-4" />
-                        <span>Logout</span>
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
-        )}
     </header>
   );
 }
