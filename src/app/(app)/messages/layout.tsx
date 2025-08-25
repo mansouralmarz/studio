@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { User } from "@/lib/types";
 import { useState } from "react";
+import { LinkifiedText } from "@/components/linkified-text";
 
 function NewConversationDialog() {
     const { users, user: currentUser } = useAuth();
@@ -101,9 +102,9 @@ function ConversationList() {
                               {formatDistanceToNow(new Date(lastMessage.createdAt), { addSuffix: true })}
                           </span>
                       </div>
-                      <p className="text-sm text-muted-foreground truncate">
-                        {lastMessage.sender === currentUser?.username && 'You: '}{lastMessage.text}
-                      </p>
+                      <div className="text-sm text-muted-foreground truncate">
+                        {lastMessage.sender === currentUser?.username && 'You: '}<LinkifiedText text={lastMessage.text} />
+                      </div>
                     </div>
                   </div>
                 </Link>

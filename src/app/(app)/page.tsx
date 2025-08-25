@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
+import { LinkifiedText } from "@/components/linkified-text";
 
 
 function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost: Post) => void }) {
@@ -262,7 +263,7 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
             </div>
             </CardHeader>
             <CardContent className="px-4 pb-4 space-y-4">
-                {post.text && <p className="whitespace-pre-wrap">{post.text}</p>}
+                <LinkifiedText text={post.text} className="whitespace-pre-wrap" />
                 {post.imageUrls && post.imageUrls.length > 0 && (
                      <div className={cn(
                         "grid gap-2",
@@ -315,7 +316,7 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
                                                 {formatDistanceToNow(new Date(reply.createdAt), { addSuffix: true })}
                                             </p>
                                         </div>
-                                        <p className="text-sm mt-1">{reply.text}</p>
+                                        <LinkifiedText text={reply.text} className="text-sm mt-1" />
                                     </div>
                                 </div>
                             ))}

@@ -15,6 +15,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { formatDistanceToNow } from 'date-fns';
 import { MapPin, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { LinkifiedText } from '@/components/linkified-text';
 
 const hotspotSchema = z.object({
   location: z.string().min(1, 'Location is required'),
@@ -113,7 +114,7 @@ export default function HotspotPage() {
                     </p>
                 </CardHeader>
                 <CardContent className="p-0">
-                  <p className="text-muted-foreground">{hotspot.description}</p>
+                  <LinkifiedText text={hotspot.description} className="text-muted-foreground" />
                 </CardContent>
               </div>
             </Card>

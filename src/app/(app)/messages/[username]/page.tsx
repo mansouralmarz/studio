@@ -13,6 +13,7 @@ import { Card } from '@/components/ui/card';
 import { Send, ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { LinkifiedText } from '@/components/linkified-text';
 
 export default function ConversationPage({ params }: { params: { username: string } }) {
   const { username } = params;
@@ -74,7 +75,7 @@ export default function ConversationPage({ params }: { params: { username: strin
                           "rounded-lg px-4 py-2",
                           msg.sender === currentUser?.username ? 'bg-primary text-primary-foreground' : 'bg-muted'
                       )}>
-                          <p>{msg.text}</p>
+                          <LinkifiedText text={msg.text} />
                           <p className="text-xs opacity-70 mt-1 text-right">
                               {format(new Date(msg.createdAt), 'p')}
                           </p>
@@ -102,5 +103,3 @@ export default function ConversationPage({ params }: { params: { username: strin
     </Card>
   );
 }
-
-    
