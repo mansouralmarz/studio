@@ -125,7 +125,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (savedStateJSON) {
         const savedState = JSON.parse(savedStateJSON);
         
-        const adminUserExists = savedState.users?.some((u: User) => u.username === 'Donotfuckingtrashthis');
+        // This check ensures that if the seed data is updated, the app can reset.
+        const adminUserExists = savedState.users?.some((u: User) => u.username === 'Donotfuckingtrashthis' && u.password === 'DiD$Ijust/FuckingDo.This?!');
         if (!adminUserExists) {
             localStorage.removeItem(APP_STATE_KEY);
             dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
@@ -355,3 +356,5 @@ export const useAuth = () => {
     tryReferralCode,
   };
 };
+
+    
