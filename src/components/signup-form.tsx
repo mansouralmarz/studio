@@ -23,7 +23,6 @@ import { ArrowRight } from "lucide-react";
 const formSchema = z.object({
   username: z.string().min(3, { message: "Username must be at least 3 characters." }).max(20),
   password: z.string().min(6, { message: "Password must be at least 6 characters." }),
-  referralCode: z.string().optional(),
 });
 
 export function SignUpForm() {
@@ -37,26 +36,18 @@ export function SignUpForm() {
     defaultValues: {
       username: "",
       password: "",
-      referralCode: "",
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    const result = await signup(values.username, values.password, values.referralCode);
+    const result = await signup(values.username, values.password);
     
     if (result.success) {
-      if (result.status === 'active') {
-          toast({
-            title: "Account Created",
-            description: "Your account is active! You can now log in.",
-          });
-      } else {
-           toast({
-            title: "Account Created",
-            description: "Your account is pending approval by a moderator.",
-          });
-      }
+      toast({
+        title: "Account Created",
+        description: "Your account is active! You can now log in.",
+      });
       router.push("/login");
     } else {
       toast({
@@ -97,19 +88,6 @@ export function SignUpForm() {
                   {...field}
                   disabled={isLoading}
                 />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="referralCode"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Referral Code (optional)</FormLabel>
-              <FormControl>
-                <Input placeholder="Enter referral code for instant access" {...field} disabled={isLoading} />
               </FormControl>
               <FormMessage />
             </FormItem>

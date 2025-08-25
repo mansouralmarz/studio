@@ -108,12 +108,10 @@ export default function ParticipantsPage() {
     setUserList([...users]); 
   }
   
-  const activeParticipants = userList.filter(u => u.status === 'active');
-
   return (
     <div className="space-y-8">
       <h1 className="text-4xl font-headline font-bold">Participants</h1>
-      <ActiveParticipantsSection participants={activeParticipants} onUserUpdate={handleUserUpdate} />
+      <ActiveParticipantsSection participants={userList} onUserUpdate={handleUserUpdate} />
     </div>
   );
 }

@@ -6,8 +6,6 @@ export interface User {
   description?: string;
   profilePictures?: string[];
   role?: 'user' | 'admin';
-  status?: 'active' | 'pending';
-  socialMediaLinks?: string[];
 }
 
 export interface Post {

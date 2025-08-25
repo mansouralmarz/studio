@@ -9,7 +9,6 @@ export const seedUsers: User[] = [
     description: "This is the primary administrator account.",
     profilePictures: [],
     role: "admin",
-    status: 'active'
   },
   {
     username: "aurora",
@@ -22,7 +21,6 @@ export const seedUsers: User[] = [
       "https://placehold.co/400x600.png"
     ],
     role: 'user',
-    status: 'active'
   },
   {
     username: "neo",
@@ -33,7 +31,6 @@ export const seedUsers: User[] = [
       "https://placehold.co/600x400.png"
     ],
     role: 'user',
-    status: 'active'
   },
   {
     username: "luna",
@@ -45,7 +42,6 @@ export const seedUsers: User[] = [
       "https://placehold.co/600x600.png"
     ],
     role: 'user',
-    status: 'active'
   },
   {
     username: "rex",
@@ -57,7 +53,6 @@ export const seedUsers: User[] = [
       "https://placehold.co/400x600.png",
     ],
     role: 'user',
-    status: 'active'
   }
 ];
 
