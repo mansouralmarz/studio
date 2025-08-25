@@ -9,7 +9,54 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Hourglass, Trash2 } from "lucide-react";
+import { Hourglass, Trash2, Ticket } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+
+function ReferralCodeSection() {
+    const { user, tryReferralCode } = useAuth();
+    const router = useRouter();
+    const { toast } = useToast();
+    const [code, setCode] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
+
+    const handleReferralSubmit = () => {
+        if (!user || !code.trim()) {
+            toast({ variant: "destructive", title: "Please enter a referral code." });
+            return;
+        }
+        setIsLoading(true);
+        const success = tryReferralCode(user.username, code);
+        if (success) {
+            toast({ title: "Access Granted!", description: "Your account is now active. Welcome!" });
+            router.push("/");
+        } else {
+            toast({ variant: "destructive", title: "Invalid Referral Code", description: "Please check the code and try again." });
+            setIsLoading(false);
+        }
+    }
+
+    return (
+         <div className="space-y-4">
+            <div className="flex items-center gap-2">
+                <Ticket className="h-5 w-5 text-primary" />
+                <Label htmlFor="referral-code" className="text-base">Have a Referral Code?</Label>
+            </div>
+            <div className="flex items-center gap-2">
+                <Input 
+                    id="referral-code"
+                    value={code} 
+                    onChange={e => setCode(e.target.value)} 
+                    placeholder="Enter code for instant access"
+                    disabled={isLoading}
+                />
+            </div>
+            <Button onClick={handleReferralSubmit} disabled={isLoading || !code.trim()} className="w-full">
+                Activate Account
+            </Button>
+        </div>
+    )
+}
+
 
 export default function PendingPage() {
     const { user, updateUser, logout } = useAuth();
@@ -71,7 +118,7 @@ export default function PendingPage() {
     
     return (
         <main className="flex min-h-screen flex-col items-center justify-center p-8 bg-muted/40">
-            <Card className="w-full max-w-md">
+            <Card className="w-full max-w-lg">
                 <CardHeader className="text-center">
                     <div className="mx-auto bg-primary/10 p-3 rounded-full w-fit mb-4">
                         <Hourglass className="h-10 w-10 text-primary" />
@@ -79,12 +126,12 @@ export default function PendingPage() {
                     <CardTitle>Approval Pending</CardTitle>
                     <CardDescription>
                         Your account is currently awaiting approval from a moderator.
-                        You can add links to your social media profiles to help with the screening process.
+                        You can add social media links to help with screening, or enter a referral code for instant access.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                     <div className="space-y-4">
-                        <Label>Social Media Links</Label>
+                        <Label>Social Media Links for Screening</Label>
                         {socialLinks.map((link, index) => (
                              <div key={index} className="flex items-center gap-2">
                                 <Input 
@@ -106,11 +153,16 @@ export default function PendingPage() {
                          <Button variant="outline" size="sm" onClick={addLinkField} disabled={socialLinks.length >= 5}>
                             Add another link
                         </Button>
+                         <Button onClick={handleSaveChanges}>Save Social Links</Button>
                     </div>
-                     <div className="flex flex-col gap-2">
-                        <Button onClick={handleSaveChanges}>Save Links</Button>
-                        <Button variant="secondary" onClick={handleLogout}>Log Out</Button>
-                    </div>
+
+                    <Separator className="my-6" />
+
+                    <ReferralCodeSection />
+                    
+                    <Separator className="my-6" />
+
+                    <Button variant="secondary" onClick={handleLogout} className="w-full">Log Out</Button>
                 </CardContent>
             </Card>
         </main>

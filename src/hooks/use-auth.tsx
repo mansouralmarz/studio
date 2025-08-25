@@ -71,9 +71,16 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
         };
     }
     case 'APPROVE_USER': {
+        const approvedUser = state.users.find(u => u.username === action.payload.username);
+        if (!approvedUser) return state;
+
+        const updatedUser = { ...approvedUser, status: 'active' as const };
+        
         return {
             ...state,
-            users: state.users.map(u => u.username === action.payload.username ? { ...u, status: 'active' } : u)
+            users: state.users.map(u => u.username === action.payload.username ? updatedUser : u),
+            // Also update currentUser if they are the one being approved
+            currentUser: state.currentUser?.username === action.payload.username ? updatedUser : state.currentUser,
         };
     }
     case 'ADD_POST':
@@ -196,6 +203,14 @@ export const useAuth = () => {
     dispatch({ type: 'SIGNUP_SUCCESS', payload: { user: newUser } });
     return { success: true, status };
   }, [state.users, dispatch]);
+
+  const tryReferralCode = useCallback((username: string, referralCode: string): boolean => {
+    if (referralCode === REFERRAL_CODE) {
+        dispatch({ type: 'APPROVE_USER', payload: { username } });
+        return true;
+    }
+    return false;
+  }, [dispatch]);
 
   const logout = useCallback(() => {
     dispatch({ type: 'LOGOUT' });
@@ -337,5 +352,6 @@ export const useAuth = () => {
     getMessages,
     getConversationList,
     canModerate,
+    tryReferralCode,
   };
 };
