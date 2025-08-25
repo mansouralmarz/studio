@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { User } from "@/lib/types";
-import { notFound } from "next/navigation";
+import { notFound, useParams } from "next/navigation";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -95,13 +95,16 @@ function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedU
 }
 
 
-export default function ProfilePage({ params }: { params: { username: string } }) {
-  const { username } = params;
+export default function ProfilePage() {
+  const params = useParams();
+  const username = typeof params.username === 'string' ? params.username : '';
   const { user: currentUser, getUser, users } = useAuth();
   const [profileUser, setProfileUser] = useState<User | null | undefined>(undefined);
 
   useEffect(() => {
-    setProfileUser(getUser(username));
+    if (username) {
+        setProfileUser(getUser(username));
+    }
   }, [username, users, getUser]);
 
   if (profileUser === undefined) {
@@ -183,3 +186,5 @@ export default function ProfilePage({ params }: { params: { username: string } }
     </div>
   );
 }
+
+    
