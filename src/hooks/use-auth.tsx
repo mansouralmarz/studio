@@ -25,6 +25,8 @@ type Action =
   | { type: 'SIGNUP_SUCCESS'; payload: { user: User } }
   | { type: 'UPDATE_USER'; payload: { updatedUser: User } }
   | { type: 'ADD_POST'; payload: { post: Post } }
+  | { type: 'UPDATE_POST'; payload: { updatedPost: Post } }
+  | { type: 'DELETE_POST'; payload: { postId: string } }
   | { type: 'ADD_HOTSPOT'; payload: { hotspot: Hotspot } }
   | { type: 'ADD_MESSAGE'; payload: { message: Message } };
 
@@ -49,6 +51,13 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
     }
     case 'ADD_POST':
       return { ...state, posts: [action.payload.post, ...state.posts] };
+    case 'UPDATE_POST':
+        return { 
+            ...state, 
+            posts: state.posts.map(p => p.id === action.payload.updatedPost.id ? action.payload.updatedPost : p)
+        };
+    case 'DELETE_POST':
+        return { ...state, posts: state.posts.filter(p => p.id !== action.payload.postId) };
     case 'ADD_HOTSPOT':
       return { ...state, hotspots: [action.payload.hotspot, ...state.hotspots] };
     case 'ADD_MESSAGE':
@@ -81,29 +90,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const savedStateJSON = localStorage.getItem(APP_STATE_KEY);
       if (savedStateJSON) {
         const savedState = JSON.parse(savedStateJSON);
-        // Restore current user session
         if (savedState.currentUser) {
           savedState.isAuthenticated = true;
         }
         dispatch({ type: 'INITIALIZE_STATE', payload: savedState });
       } else {
-        // If no state in localStorage, initialize with seed data
         dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
       }
     } catch (error) {
       console.error("Failed to process state from localStorage", error);
-      // Fallback to seed data if localStorage is corrupt
       dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
     }
   }, []);
 
-
   useEffect(() => {
-    // This effect runs whenever the state changes, saving it to localStorage.
-    // We skip the initial save because the state is still loading.
     if (!state.isLoading) {
       try {
-        const stateToSave = { ...state };
+        const stateToSave = { ...state, isLoading: undefined }; // Don't persist loading state
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
       } catch (error) {
         console.error("Failed to save state to localStorage", error);
@@ -163,6 +166,15 @@ export const useAuth = () => {
     };
     dispatch({ type: 'ADD_POST', payload: { post: newPost } });
   }, [state.currentUser, dispatch]);
+  
+  const updatePost = useCallback((updatedPost: Post) => {
+    dispatch({ type: 'UPDATE_POST', payload: { updatedPost } });
+  }, [dispatch]);
+
+  const deletePost = useCallback((postId: string) => {
+    dispatch({ type: 'DELETE_POST', payload: { postId } });
+  }, [dispatch]);
+
 
   const getPosts = useCallback((): Post[] => {
     return [...state.posts].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -216,6 +228,8 @@ export const useAuth = () => {
     updateUser,
     getUser,
     addPost,
+    updatePost,
+    deletePost,
     getPosts,
     addHotspot,
     getHotspots,

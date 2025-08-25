@@ -1,16 +1,120 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import type { Post, User } from "@/lib/types";
+import type { Post } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card";
+import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Image from "next/image";
 import { formatDistanceToNow } from "date-fns";
-import { ImageIcon, Send } from "lucide-react";
+import { ImageIcon, Send, MoreHorizontal, Trash2, Edit } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+} from "@/components/ui/dialog";
+
+
+function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost: Post) => void }) {
+    const [text, setText] = useState(post.text || "");
+    const { updatePost } = useAuth();
+    const { toast } = useToast();
+    const [isOpen, setIsOpen] = useState(false);
+
+    const handleSave = () => {
+        if (!text.trim()) {
+            toast({ variant: "destructive", title: "Post cannot be empty." });
+            return;
+        }
+        const updatedPost = { ...post, text };
+        updatePost(updatedPost);
+        onUpdate(updatedPost);
+        toast({ title: "Post updated!" });
+        setIsOpen(false);
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setIsOpen(true); }}>
+                <Edit className="mr-2 h-4 w-4" />
+                <span>Edit</span>
+            </DropdownMenuItem>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Edit Post</DialogTitle>
+                </DialogHeader>
+                <Textarea 
+                    value={text} 
+                    onChange={(e) => setText(e.target.value)} 
+                    className="min-h-[120px]"
+                />
+                <DialogFooter>
+                    <Button variant="ghost" onClick={() => setIsOpen(false)}>Cancel</Button>
+                    <Button onClick={handleSave}>Save Changes</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+
+function DeletePostAlert({ postId, onDeleted }: { postId: string, onDeleted: () => void }) {
+    const { deletePost } = useAuth();
+    const { toast } = useToast();
+    const [isOpen, setIsOpen] = useState(false);
+
+    const handleDelete = () => {
+        deletePost(postId);
+        toast({ title: "Post deleted" });
+        onDeleted();
+        setIsOpen(false);
+    };
+
+    return (
+        <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+            <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setIsOpen(true); }} className="text-destructive focus:text-destructive focus:bg-destructive/10">
+                <Trash2 className="mr-2 h-4 w-4" />
+                <span>Delete</span>
+            </DropdownMenuItem>
+             <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete your post.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    );
+}
+
+
 
 export default function TimelinePage() {
   const { user, users, getPosts, addPost } = useAuth();
@@ -35,10 +139,16 @@ export default function TimelinePage() {
     return postAuthor?.profilePictures?.[0] ?? "";
   }
 
+  const handlePostUpdate = (updatedPost: Post) => {
+     setPosts(currentPosts => currentPosts.map(p => p.id === updatedPost.id ? updatedPost : p));
+  }
+
+  const handlePostDelete = () => {
+    setPosts(getPosts());
+  }
+
   return (
-    <div className="max-w-3xl mx-auto space-y-8">
-      <h1 className="text-4xl font-headline font-bold">Timeline</h1>
-      
+    <div className="max-w-3xl mx-auto space-y-8 pb-20">
       {/* Create Post */}
       <Card>
         <CardContent className="p-4">
@@ -78,12 +188,25 @@ export default function TimelinePage() {
                     <AvatarImage src={getUserAvatar(post.author)} data-ai-hint="profile picture"/>
                     <AvatarFallback>{post.author.charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>
-                  <div>
+                  <div className="flex-grow">
                     <p className="font-bold">{post.author}</p>
                     <p className="text-sm text-muted-foreground">
                       {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}
                     </p>
                   </div>
+                  {post.author === user?.username && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <EditPostDialog post={post} onUpdate={handlePostUpdate} />
+                        <DeletePostAlert postId={post.id} onDeleted={handlePostDelete} />
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                 </div>
               </CardHeader>
               <CardContent className="px-4 pb-4 space-y-4">
@@ -93,7 +216,7 @@ export default function TimelinePage() {
                     <Image
                       src={post.imageUrl}
                       alt="Post image"
-                      layout="fill"
+                      fill
                       objectFit="cover"
                       data-ai-hint="social media post"
                     />

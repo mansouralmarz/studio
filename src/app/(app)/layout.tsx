@@ -1,9 +1,7 @@
-import { AppSidebar } from "@/components/app-sidebar";
+
+import { AppBottomNav } from "@/components/app-bottom-nav";
+import { AppHeader } from "@/components/app-header";
 import { AuthenticatedLayout } from "@/components/authenticated-layout";
-import {
-  SidebarProvider,
-  SidebarInset,
-} from "@/components/ui/sidebar";
 
 export default function AppLayout({
   children,
@@ -12,14 +10,13 @@ export default function AppLayout({
 }) {
   return (
     <AuthenticatedLayout>
-      <SidebarProvider>
-        <div className="flex min-h-screen">
-          <AppSidebar />
-          <SidebarInset className="flex-1">
-            <main className="p-4 sm:p-6 lg:p-8 h-full">{children}</main>
-          </SidebarInset>
-        </div>
-      </SidebarProvider>
+      <div className="flex flex-col min-h-screen">
+        <AppHeader />
+        <main className="flex-1 bg-background p-4 sm:p-6 lg:p-8">
+            {children}
+        </main>
+        <AppBottomNav />
+      </div>
     </AuthenticatedLayout>
   );
 }
