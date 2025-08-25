@@ -30,6 +30,7 @@ type Action =
   | { type: 'ADD_POST'; payload: { post: Post } }
   | { type: 'UPDATE_POST'; payload: { updatedPost: Post } }
   | { type: 'DELETE_POST'; payload: { postId: string } }
+  | { type: 'LIKE_POST'; payload: { postId: string; username: string } }
   | { type: 'ADD_HOTSPOT'; payload: { hotspot: Hotspot } }
   | { type: 'ADD_MESSAGE'; payload: { message: Message } };
 
@@ -92,6 +93,22 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
         };
     case 'DELETE_POST':
         return { ...state, posts: state.posts.filter(p => p.id !== action.payload.postId) };
+    case 'LIKE_POST':
+        return {
+            ...state,
+            posts: state.posts.map(p => {
+                if (p.id === action.payload.postId) {
+                    const likes = p.likes || [];
+                    const hasLiked = likes.includes(action.payload.username);
+                    if (hasLiked) {
+                        return { ...p, likes: likes.filter(u => u !== action.payload.username) };
+                    } else {
+                        return { ...p, likes: [...likes, action.payload.username] };
+                    }
+                }
+                return p;
+            })
+        };
     case 'ADD_HOTSPOT':
       return { ...state, hotspots: [action.payload.hotspot, ...state.hotspots] };
     case 'ADD_MESSAGE':
@@ -247,7 +264,8 @@ export const useAuth = () => {
       text,
       imageUrl,
       createdAt: new Date().toISOString(),
-      parentId: parentId || null
+      parentId: parentId || null,
+      likes: []
     };
     dispatch({ type: 'ADD_POST', payload: { post: newPost } });
   }, [state.currentUser, dispatch]);
@@ -259,6 +277,11 @@ export const useAuth = () => {
   const deletePost = useCallback((postId: string) => {
     dispatch({ type: 'DELETE_POST', payload: { postId } });
   }, [dispatch]);
+
+  const likePost = useCallback((postId: string) => {
+    if (!state.currentUser) return;
+    dispatch({ type: 'LIKE_POST', payload: { postId, username: state.currentUser.username } });
+  }, [dispatch, state.currentUser]);
 
 
   const getPosts = useCallback((): Post[] => {
@@ -351,6 +374,7 @@ export const useAuth = () => {
     addPost,
     updatePost,
     deletePost,
+    likePost,
     getPosts,
     getReplies,
     addHotspot,

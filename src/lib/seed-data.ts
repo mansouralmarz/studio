@@ -70,21 +70,24 @@ export const seedPosts: Post[] = [
     text: 'Just finished a new piece. The colors feel alive tonight.',
     imageUrl: 'https://placehold.co/800x450.png',
     createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
-    parentId: null
+    parentId: null,
+    likes: ['neo', 'luna']
   },
   {
     id: 'p2',
     author: 'neo',
     text: 'Deep dive into procedural generation algorithms. The patterns emerging are mesmerizing. #code #genart',
     createdAt: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString(),
-    parentId: null
+    parentId: null,
+    likes: ['aurora']
   },
   {
     id: 'p3',
     author: 'luna',
     text: 'New track coming soon! It’s a mix of lo-fi beats and ambient soundscapes. Can’t wait to share it.',
     createdAt: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(),
-    parentId: null
+    parentId: null,
+    likes: []
   },
    {
     id: 'p4',
@@ -92,7 +95,8 @@ export const seedPosts: Post[] = [
     text: 'View from the summit. Worth every step.',
     imageUrl: 'https://placehold.co/800x600.png',
     createdAt: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    parentId: null
+    parentId: null,
+    likes: ['aurora', 'luna', 'neo']
   }
 ];
 

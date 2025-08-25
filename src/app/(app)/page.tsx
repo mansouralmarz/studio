@@ -5,12 +5,13 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import type { Post } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Image from "next/image";
 import { formatDistanceToNow } from "date-fns";
-import { ImageIcon, Send, MoreHorizontal, Trash2, Edit, MessageSquare } from "lucide-react";
+import { ImageIcon, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
@@ -34,21 +35,24 @@ import {
     DialogHeader,
     DialogTitle,
     DialogFooter,
+    DialogTrigger,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 
 function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost: Post) => void }) {
     const [text, setText] = useState(post.text || "");
+    const [imageUrl, setImageUrl] = useState(post.imageUrl || "");
     const { updatePost } = useAuth();
     const { toast } = useToast();
     const [isOpen, setIsOpen] = useState(false);
 
     const handleSave = () => {
-        if (!text.trim()) {
+        if (!text.trim() && !imageUrl.trim()) {
             toast({ variant: "destructive", title: "Post cannot be empty." });
             return;
         }
-        const updatedPost = { ...post, text };
+        const updatedPost = { ...post, text, imageUrl };
         updatePost(updatedPost);
         onUpdate(updatedPost);
         toast({ title: "Post updated!" });
@@ -69,6 +73,12 @@ function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost
                     value={text} 
                     onChange={(e) => setText(e.target.value)} 
                     className="min-h-[120px]"
+                    placeholder="What's on your mind?"
+                />
+                <Input 
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                    placeholder="Image URL (optional)"
                 />
                 <DialogFooter>
                     <Button variant="ghost" onClick={() => setIsOpen(false)}>Cancel</Button>
@@ -152,11 +162,12 @@ function ReplyForm({ postId, onReply }: { postId: string, onReply: () => void })
 }
 
 function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updatedPost: Post) => void, onDelete: () => void }) {
-    const { users, getReplies, canModerate } = useAuth();
+    const { user, users, getReplies, canModerate, likePost } = useAuth();
     const [replies, setReplies] = useState<Post[]>([]);
     const [showReplyForm, setShowReplyForm] = useState(false);
-
+    
     const isModerator = canModerate(post.author);
+    const hasLiked = user ? post.likes?.includes(user.username) : false;
 
     const getUserAvatar = (username: string) => {
         const postAuthor = users.find(u => u.username === username);
@@ -175,6 +186,17 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
         fetchReplies();
         setShowReplyForm(false);
     };
+
+    const handleLike = () => {
+        likePost(post.id);
+        // We rely on the parent component re-rendering to see the change
+        onUpdate({
+            ...post,
+            likes: hasLiked 
+                ? post.likes?.filter(u => u !== user!.username) 
+                : [...(post.likes || []), user!.username],
+        });
+    }
 
     return (
          <Card>
@@ -220,10 +242,17 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
                 )}
             </CardContent>
             <CardFooter className="px-4 py-2 border-t flex items-center gap-4">
+                 <Button variant="ghost" size="sm" onClick={handleLike}>
+                    <Heart className={cn("h-4 w-4 mr-2", hasLiked && "text-red-500 fill-current")} />
+                    Like
+                </Button>
                  <Button variant="ghost" size="sm" onClick={() => setShowReplyForm(!showReplyForm)}>
                     <MessageSquare className="h-4 w-4 mr-2" />
                     Reply
                 </Button>
+                <span className="text-xs text-muted-foreground">
+                    {post.likes?.length || 0} likes
+                </span>
                  {replies.length > 0 && <span className="text-xs text-muted-foreground">{replies.length} replies</span>}
             </CardFooter>
             
@@ -257,12 +286,74 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
     );
 }
 
+function CreatePostDialog({ onPost }: { onPost: () => void }) {
+    const { user, addPost } = useAuth();
+    const [newPostText, setNewPostText] = useState("");
+    const [imageUrl, setImageUrl] = useState("");
+    const { toast } = useToast();
+    const [isOpen, setIsOpen] = useState(false);
+
+    const handlePost = () => {
+        if (!newPostText.trim() && !imageUrl.trim()) {
+            toast({ variant: "destructive", title: "Post cannot be empty." });
+            return;
+        };
+        addPost({ text: newPostText, imageUrl });
+        setNewPostText("");
+        setImageUrl("");
+        onPost();
+        toast({ title: "Post created!" });
+        setIsOpen(false);
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <div className="w-full space-y-2">
+                <Textarea
+                    placeholder="What's on your mind?"
+                    className="bg-background border-0 focus-visible:ring-1 focus-visible:ring-primary"
+                    value={newPostText}
+                    onChange={(e) => setNewPostText(e.target.value)}
+                />
+                <div className="flex justify-between items-center">
+                    <DialogTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                            <ImageIcon className="text-muted-foreground" />
+                        </Button>
+                    </DialogTrigger>
+                    <Button onClick={handlePost} disabled={!newPostText.trim() && !imageUrl.trim()}>
+                        Post <Send className="ml-2 h-4 w-4" />
+                    </Button>
+                </div>
+            </div>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Create Post</DialogTitle>
+                </DialogHeader>
+                <Textarea
+                    placeholder="What's on your mind?"
+                    className="min-h-[120px]"
+                    value={newPostText}
+                    onChange={(e) => setNewPostText(e.target.value)}
+                />
+                <Input
+                    placeholder="Image URL (optional)"
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                />
+                 <DialogFooter>
+                    <Button variant="ghost" onClick={() => setIsOpen(false)}>Cancel</Button>
+                    <Button onClick={handlePost} disabled={!newPostText.trim() && !imageUrl.trim()}>Post</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 
 export default function TimelinePage() {
-  const { user, getPosts, addPost } = useAuth();
+  const { user, getPosts } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
-  const [newPostText, setNewPostText] = useState("");
-  const { toast } = useToast();
 
   const fetchPosts = () => {
       setPosts(getPosts());
@@ -272,12 +363,8 @@ export default function TimelinePage() {
     fetchPosts();
   }, [getPosts]);
 
-  const handlePost = () => {
-    if (!newPostText.trim() || !user) return;
-    addPost({ text: newPostText });
-    setNewPostText("");
+  const handlePostCreated = () => {
     fetchPosts();
-    toast({ title: "Post created!" });
   };
   
   const handlePostUpdate = (updatedPost: Post) => {
@@ -298,22 +385,7 @@ export default function TimelinePage() {
               <AvatarImage src={user?.profilePictures?.[0]} data-ai-hint="profile picture" />
               <AvatarFallback>{user?.username.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
-            <div className="w-full space-y-2">
-              <Textarea
-                placeholder="What's on your mind?"
-                className="bg-background border-0 focus-visible:ring-1 focus-visible:ring-primary"
-                value={newPostText}
-                onChange={(e) => setNewPostText(e.target.value)}
-              />
-              <div className="flex justify-between items-center">
-                 <Button variant="ghost" size="icon" disabled>
-                    <ImageIcon className="text-muted-foreground" />
-                 </Button>
-                <Button onClick={handlePost} disabled={!newPostText.trim()}>
-                  Post <Send className="ml-2 h-4 w-4" />
-                </Button>
-              </div>
-            </div>
+            <CreatePostDialog onPost={handlePostCreated} />
           </div>
         </CardContent>
       </Card>
@@ -334,5 +406,3 @@ export default function TimelinePage() {
     </div>
   );
 }
-
-    

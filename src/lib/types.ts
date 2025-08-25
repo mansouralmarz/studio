@@ -17,6 +17,7 @@ export interface Post {
   imageUrl?: string;
   createdAt: string;
   parentId?: string | null;
+  likes?: string[];
 }
 
 export interface Hotspot {
