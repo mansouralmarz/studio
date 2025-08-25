@@ -3,7 +3,6 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { FFmpeg } from '@ffmpeg/ffmpeg';
-// No longer using toBlobURL as we will load from /public
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -11,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Loader2, Scissors, Rabbit } from 'lucide-react';
 
-const baseURL = '/@ffmpeg/core';
+const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd'
 
 export function VideoToGifEditor({
   videoFile,
@@ -43,11 +42,13 @@ export function VideoToGifEditor({
         setProgress(Math.round(progress * 100));
       });
       
-      // Load from the /public directory
-      await ffmpegInstance.load({
-        coreURL: `${baseURL}/ffmpeg-core.js`,
-        wasmURL: `${baseURL}/ffmpeg-core.wasm`,
-      });
+      const workerURL = URL.createObjectURL(new Blob([`
+        importScripts("${baseURL}/ffmpeg-core.js");
+        self.postMessage({ type: 'ready' });
+      `], { type: 'text/javascript' }));
+
+      await ffmpegInstance.load({ workerURL });
+
       setFfmpeg(ffmpegInstance);
       setIsLoading(false);
     };
@@ -62,7 +63,6 @@ export function VideoToGifEditor({
           setVideoSrc(url);
           videoRef.current.src = url;
           videoRef.current.onloadedmetadata = () => {
-              // Ensure duration is a valid number before setting state
               if(videoRef.current && isFinite(videoRef.current.duration)) {
                 setTrimRange([0, videoRef.current!.duration]);
               }
