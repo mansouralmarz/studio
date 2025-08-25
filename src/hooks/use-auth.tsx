@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { createContext, useContext, useReducer, useEffect, ReactNode, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, ReactNode, useCallback, useState } from 'react';
 import type { User, Post, Hotspot, Message } from '@/lib/types';
 import { seedData, seedUsers } from '@/lib/seed-data';
 
@@ -30,7 +30,8 @@ type Action =
   | { type: 'DELETE_POST'; payload: { postId: string } }
   | { type: 'LIKE_POST'; payload: { postId: string; username: string } }
   | { type: 'ADD_HOTSPOT'; payload: { hotspot: Hotspot } }
-  | { type: 'ADD_MESSAGE'; payload: { message: Message } };
+  | { type: 'ADD_MESSAGE'; payload: { message: Message } }
+  | { type: 'DELETE_CONVERSATION'; payload: { currentUsername: string; otherUsername: string } };
 
 // 2. Reducer function
 const authReducer = (state: AuthState, action: Action): AuthState => {
@@ -104,6 +105,15 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
       return { ...state, hotspots: [action.payload.hotspot, ...state.hotspots] };
     case 'ADD_MESSAGE':
       return { ...state, messages: [...state.messages, action.payload.message] };
+    case 'DELETE_CONVERSATION':
+        const { currentUsername, otherUsername } = action.payload;
+        return {
+            ...state,
+            messages: state.messages.filter(msg => 
+                !((msg.sender === currentUsername && msg.receiver === otherUsername) || 
+                  (msg.sender === otherUsername && msg.receiver === currentUsername))
+            )
+        };
     default:
       return state;
   }
@@ -212,6 +222,39 @@ export const useAuth = () => {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   const { state, dispatch } = context;
+  
+  // Create a separate state for the conversation list to avoid re-rendering the entire app
+  const [conversationList, setConversationList] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!state.currentUser) {
+      setConversationList([]);
+      return;
+    };
+
+    const conversations: { [key: string]: Message } = {};
+    state.messages.forEach(msg => {
+      const otherUser = msg.sender === state.currentUser!.username ? msg.receiver : msg.sender;
+      if (!conversations[otherUser] || new Date(msg.createdAt) > new Date(conversations[otherUser].createdAt)) {
+        conversations[otherUser] = msg;
+      }
+    });
+
+    const newConversationList = Object.values(conversations)
+      .map(msg => {
+        const otherUser = state.users.find(u => u.username === (msg.sender === state.currentUser!.username ? msg.receiver : msg.sender));
+        return {
+          user: otherUser,
+          lastMessage: msg
+        };
+      })
+      .filter(item => item.user)
+      .sort((a, b) => new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime());
+    
+    setConversationList(newConversationList);
+
+  }, [state.currentUser, state.messages, state.users]);
+
 
  const login = useCallback(async (username: string, password_input: string): Promise<{ success: boolean; message?: string; }> => {
     // Check against seed data first, which always has passwords
@@ -351,28 +394,10 @@ export const useAuth = () => {
     ).sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   }, [state.messages, state.currentUser]);
   
-  const getConversationList = useCallback(() => {
-    if (!state.currentUser) return [];
-
-    const conversations: { [key: string]: Message } = {};
-    state.messages.forEach(msg => {
-      const otherUser = msg.sender === state.currentUser!.username ? msg.receiver : msg.sender;
-      if (!conversations[otherUser] || new Date(msg.createdAt) > new Date(conversations[otherUser].createdAt)) {
-        conversations[otherUser] = msg;
-      }
-    });
-
-    return Object.values(conversations)
-      .map(msg => {
-        const otherUser = state.users.find(u => u.username === (msg.sender === state.currentUser!.username ? msg.receiver : msg.sender));
-        return {
-          user: otherUser,
-          lastMessage: msg
-        };
-      })
-      .filter(item => item.user)
-      .sort((a, b) => new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime());
-  }, [state.currentUser, state.messages, state.users]);
+  const deleteConversation = useCallback((otherUsername: string) => {
+    if (!state.currentUser) return;
+    dispatch({ type: 'DELETE_CONVERSATION', payload: { currentUsername: state.currentUser.username, otherUsername } });
+  }, [dispatch, state.currentUser]);
 
   const canModerate = useCallback((authorUsername: string): boolean => {
     if (!state.currentUser) return false;
@@ -402,7 +427,8 @@ export const useAuth = () => {
     getHotspots,
     addMessage,
     getMessages,
-    getConversationList,
+    conversationList,
+    deleteConversation,
     canModerate,
   };
 };
