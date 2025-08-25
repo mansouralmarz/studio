@@ -42,9 +42,11 @@ export function VideoToGifEditor({
         setProgress(Math.round(progress * 100));
       });
       
+      // This is the critical change to fix the Next.js build issue.
+      // We manually create a worker from a Blob URL to prevent Next.js
+      // from trying to parse the ffmpeg-core.js file at build time.
       const workerURL = URL.createObjectURL(new Blob([`
         importScripts("${baseURL}/ffmpeg-core.js");
-        self.postMessage({ type: 'ready' });
       `], { type: 'text/javascript' }));
 
       await ffmpegInstance.load({ workerURL });
