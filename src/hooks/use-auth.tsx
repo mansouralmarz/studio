@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useReducer, useEffect, ReactNode, useCallback } from 'react';
@@ -77,24 +78,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     try {
-      const savedState = localStorage.getItem(APP_STATE_KEY);
-      if (savedState) {
-        const parsedState = JSON.parse(savedState);
-        dispatch({ type: 'INITIALIZE_STATE', payload: parsedState });
+      const savedStateJSON = localStorage.getItem(APP_STATE_KEY);
+      if (savedStateJSON) {
+        const savedState = JSON.parse(savedStateJSON);
+        dispatch({ type: 'INITIALIZE_STATE', payload: savedState });
       } else {
+        // If no state in localStorage, initialize with seed data
         dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(seedData));
       }
     } catch (error) {
-      console.error("Failed to load state from localStorage", error);
+      console.error("Failed to process state from localStorage", error);
+      // Fallback to seed data if localStorage is corrupt
       dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
     }
   }, []);
 
+
   useEffect(() => {
+    // This effect runs whenever the state changes, saving it to localStorage.
+    // We skip the initial save because the state is still loading.
     if (!state.isLoading) {
       try {
-        const stateToSave = { ...state, isLoading: true };
+        // We create a version of the state to save, but without the loading flag.
+        const stateToSave = { ...state, isLoading: undefined };
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
       } catch (error) {
         console.error("Failed to save state to localStorage", error);
