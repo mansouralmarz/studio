@@ -141,11 +141,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
              dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
              return;
         }
+        
+        // Restore media from seed data since it's not persisted
+        const usersWithMedia = savedState.users.map((user: User) => {
+            const seedUser = seedUsers.find(su => su.username === user.username);
+            return {
+                ...user,
+                profilePictures: seedUser?.profilePictures || [],
+            };
+        });
+
+        const postsWithMedia = savedState.posts.map((post: Post) => {
+             const seedPost = seedData.posts.find(sp => sp.id === post.id);
+             return {
+                ...post,
+                imageUrl: seedPost?.imageUrl,
+                videoUrl: seedPost?.videoUrl,
+             };
+        });
 
         if (savedState.currentUser) {
           savedState.isAuthenticated = true;
+          // Ensure current user in state has their media restored
+          const currentUserWithMedia = usersWithMedia.find((u: User) => u.username === savedState.currentUser.username);
+          savedState.currentUser = currentUserWithMedia || null;
         }
-        dispatch({ type: 'INITIALIZE_STATE', payload: savedState });
+
+        dispatch({ type: 'INITIALIZE_STATE', payload: { ...savedState, users: usersWithMedia, posts: postsWithMedia } });
       } else {
         dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
       }
@@ -158,7 +180,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!state.isLoading) {
       try {
-        const stateToSave = { ...state, isLoading: undefined, users: state.users.map(({password, ...user}) => user) }; // Don't persist loading state or passwords
+        // Sanitize state before saving to localStorage to avoid quota errors
+        const stateToSave = {
+          ...state,
+          isLoading: undefined, // Don't persist loading state
+          users: state.users.map(({ password, profilePictures, ...user }) => user), // Omit password and pictures
+          posts: state.posts.map(({ imageUrl, videoUrl, ...post }) => post), // Omit media URLs
+        };
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
       } catch (error) {
         console.error("Failed to save state to localStorage", error);
