@@ -38,7 +38,13 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
     case 'INITIALIZE_STATE':
       return { ...state, ...action.payload, isLoading: false };
     case 'LOGIN_SUCCESS':
-      return { ...state, currentUser: action.payload.user, isAuthenticated: true };
+        const userInState = state.users.find(u => u.username === action.payload.user.username);
+        if (userInState) {
+            // If user exists, update it, otherwise add it.
+            const users = state.users.map(u => u.username === action.payload.user.username ? action.payload.user : u);
+            return { ...state, users, currentUser: action.payload.user, isAuthenticated: true };
+        }
+        return { ...state, users: [...state.users, action.payload.user], currentUser: action.payload.user, isAuthenticated: true };
     case 'LOGOUT':
       return { ...state, currentUser: null, isAuthenticated: false };
     case 'SIGNUP_SUCCESS':
@@ -128,10 +134,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const savedState = JSON.parse(savedStateJSON);
         
         const adminUserExists = savedState.users?.some((u: User) => u.username === 'Donotfuckingtrashthis');
+
         if (!adminUserExists) {
-            localStorage.removeItem(APP_STATE_KEY);
-            dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
-            return;
+             console.log("Admin user not found, resetting to seed data.");
+             localStorage.removeItem(APP_STATE_KEY);
+             dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
+             return;
         }
 
         if (savedState.currentUser) {
@@ -169,18 +177,18 @@ export const useAuth = () => {
   }
   const { state, dispatch } = context;
 
-  const login = useCallback(async (username: string, password_input: string): Promise<{ success: boolean; message?: string; }> => {
-    
-    // First, check the original seedUsers array, which always contains passwords
+ const login = useCallback(async (username: string, password_input: string): Promise<{ success: boolean; message?: string; }> => {
+    // Check against seed data first, which always has passwords
     const userInSeed = seedUsers.find(u => u.username === username);
     if (userInSeed) {
         if (userInSeed.password === password_input) {
+            // Dispatch with the full user object from seed data
             dispatch({ type: 'LOGIN_SUCCESS', payload: { user: userInSeed } });
             return { success: true };
         }
     }
-    
-    // If not in seed, check users created during the session (which will have passwords in state)
+
+    // Then check against state for users created during the session
     const userInState = state.users.find(u => u.username === username && u.password === password_input);
     if (userInState) {
         dispatch({ type: 'LOGIN_SUCCESS', payload: { user: userInState } });
@@ -225,13 +233,14 @@ export const useAuth = () => {
     return state.users.find(u => u.username === username) || null;
   }, [state.users]);
   
-  const addPost = useCallback(({ text, imageUrl, parentId }: { text?: string; imageUrl?: string, parentId?: string | null; }) => {
+  const addPost = useCallback(({ text, imageUrl, gifUrl, parentId }: { text?: string; imageUrl?: string, gifUrl?: string, parentId?: string | null; }) => {
     if (!state.currentUser) return;
     const newPost: Post = {
       id: Date.now().toString(),
       author: state.currentUser.username,
       text,
       imageUrl,
+      gifUrl,
       createdAt: new Date().toISOString(),
       parentId: parentId || null,
       likes: []

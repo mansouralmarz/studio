@@ -11,7 +11,7 @@ import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Image from "next/image";
 import { formatDistanceToNow } from "date-fns";
-import { ImageIcon, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart, ImageUp } from "lucide-react";
+import { ImageIcon, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart, Video } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
+import { VideoToGifEditor } from "@/components/video-to-gif-editor";
 
 
 function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost: Post) => void }) {
@@ -87,7 +88,7 @@ function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost
                     placeholder="What's on your mind?"
                 />
                 
-                {imageUri && <Image src={imageUri} alt="Preview" width={400} height={400} className="rounded-md object-contain" />}
+                {(imageUri || post.gifUrl) && <Image src={imageUri || post.gifUrl!} alt="Preview" width={400} height={400} className="rounded-md object-contain" />}
                 
                 <div className="grid w-full max-w-sm items-center gap-1.5">
                     <Label htmlFor="picture">Image</Label>
@@ -244,13 +245,14 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
             </CardHeader>
             <CardContent className="px-4 pb-4 space-y-4">
                 {post.text && <p className="whitespace-pre-wrap">{post.text}</p>}
-                {post.imageUrl && (
+                {(post.imageUrl || post.gifUrl) && (
                     <div className="relative aspect-video rounded-lg overflow-hidden border">
                     <Image
-                        src={post.imageUrl}
-                        alt="Post image"
+                        src={post.imageUrl || post.gifUrl!}
+                        alt="Post content"
                         fill
                         objectFit="cover"
+                        unoptimized={!!post.gifUrl} // Prevent Next.js optimization for GIFs
                         data-ai-hint="social media post"
                     />
                     </div>
@@ -302,39 +304,73 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
 }
 
 function CreatePostDialog({ onPost }: { onPost: () => void }) {
-    const { user, addPost } = useAuth();
+    const { addPost } = useAuth();
     const [newPostText, setNewPostText] = useState("");
     const [imageUri, setImageUri] = useState<string | null>(null);
+    const [gifUri, setGifUri] = useState<string | null>(null);
+    const [videoFile, setVideoFile] = useState<File | null>(null);
+    const [isGifEditorOpen, setIsGifEditorOpen] = useState(false);
     const { toast } = useToast();
-    const [isOpen, setIsOpen] = useState(false);
+    const [isTextPostOpen, setIsTextPostOpen] = useState(false);
 
-    const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
             const reader = new FileReader();
             reader.onload = (loadEvent) => {
                 setImageUri(loadEvent.target?.result as string);
-                setIsOpen(true); // Open dialog once image is selected
+                setIsTextPostOpen(true);
             };
             reader.readAsDataURL(file);
         }
     };
+    
+    const handleVideoChange = (e: ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            setVideoFile(file);
+            setIsGifEditorOpen(true);
+        }
+    }
+    
+    const handleGifCreated = (gifUrl: string) => {
+        setGifUri(gifUrl);
+        setIsGifEditorOpen(false);
+        setIsTextPostOpen(true); // Open post dialog after creating gif
+    }
 
     const handlePost = () => {
-        if (!newPostText.trim() && !imageUri) {
+        if (!newPostText.trim() && !imageUri && !gifUri) {
             toast({ variant: "destructive", title: "Post cannot be empty." });
             return;
         };
-        addPost({ text: newPostText, imageUrl: imageUri || undefined });
+        addPost({ text: newPostText, imageUrl: imageUri || undefined, gifUrl: gifUri || undefined });
         setNewPostText("");
         setImageUri(null);
+        setGifUri(null);
         onPost();
         toast({ title: "Post created!" });
-        setIsOpen(false);
+        setIsTextPostOpen(false);
     };
+    
+    const openTextDialog = () => {
+        if(newPostText.trim()) {
+            setIsTextPostOpen(true);
+        }
+    }
+    
+    const resetAndClose = () => {
+        setIsTextPostOpen(false);
+        // Delay reset to avoid flicker
+        setTimeout(() => {
+            setNewPostText("");
+            setImageUri(null);
+            setGifUri(null);
+        }, 300);
+    }
 
     return (
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <>
             <div className="w-full space-y-2">
                 <Textarea
                     placeholder="What's on your mind?"
@@ -343,37 +379,60 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
                     onChange={(e) => setNewPostText(e.target.value)}
                 />
                 <div className="flex justify-between items-center">
-                    <Label htmlFor="post-image-upload" className="cursor-pointer">
-                        <ImageIcon className="text-muted-foreground" />
-                    </Label>
-                    <Input id="post-image-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
-                    <Button onClick={() => newPostText.trim() ? setIsOpen(true) : {}} disabled={!newPostText.trim()}>
+                    <div className="flex gap-2">
+                        <Label htmlFor="post-image-upload" className="cursor-pointer">
+                            <ImageIcon className="text-muted-foreground" />
+                        </Label>
+                        <Input id="post-image-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+                        <Label htmlFor="post-video-upload" className="cursor-pointer">
+                            <Video className="text-muted-foreground" />
+                        </Label>
+                        <Input id="post-video-upload" type="file" accept="video/*" className="hidden" onChange={handleVideoChange} />
+                    </div>
+                    <Button onClick={openTextDialog} disabled={!newPostText.trim()}>
                         Post <Send className="ml-2 h-4 w-4" />
                     </Button>
                 </div>
             </div>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Create Post</DialogTitle>
-                </DialogHeader>
-                <Textarea
-                    placeholder="What's on your mind?"
-                    className="min-h-[120px]"
-                    value={newPostText}
-                    onChange={(e) => setNewPostText(e.target.value)}
-                />
-                {imageUri && (
-                    <div className="flex flex-col gap-2">
-                        <Label>Image Preview</Label>
-                        <Image src={imageUri} alt="Preview" width={400} height={400} className="rounded-md object-contain" />
-                    </div>
-                )}
-                 <DialogFooter>
-                    <Button variant="ghost" onClick={() => setIsOpen(false)}>Cancel</Button>
-                    <Button onClick={handlePost} disabled={!newPostText.trim() && !imageUri}>Post</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+            
+            <VideoToGifEditor 
+                videoFile={videoFile}
+                isOpen={isGifEditorOpen}
+                onClose={() => setIsGifEditorOpen(false)}
+                onGifCreated={handleGifCreated}
+            />
+
+            <Dialog open={isTextPostOpen} onOpenChange={setIsTextPostOpen}>
+                <DialogContent onEscapeKeyDown={resetAndClose} onPointerDownOutside={resetAndClose}>
+                    <DialogHeader>
+                        <DialogTitle>Create Post</DialogTitle>
+                    </DialogHeader>
+                    <Textarea
+                        placeholder="What's on your mind?"
+                        className="min-h-[120px]"
+                        value={newPostText}
+                        onChange={(e) => setNewPostText(e.target.value)}
+                    />
+                    {(imageUri || gifUri) && (
+                        <div className="flex flex-col gap-2">
+                            <Label>Preview</Label>
+                            <Image 
+                                src={imageUri || gifUri!} 
+                                alt="Preview" 
+                                width={400} 
+                                height={400} 
+                                className="rounded-md object-contain"
+                                unoptimized={!!gifUri}
+                             />
+                        </div>
+                    )}
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={resetAndClose}>Cancel</Button>
+                        <Button onClick={handlePost} disabled={!newPostText.trim() && !imageUri && !gifUri}>Post</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </>
     );
 }
 
