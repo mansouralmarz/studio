@@ -84,7 +84,8 @@ function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedU
 }
 
 
-export default function ProfilePage({ params: { username } }: { params: { username: string } }) {
+export default function ProfilePage({ params }: { params: { username: string } }) {
+  const { username } = params;
   const { user: currentUser, users, getUser } = useAuth();
   const [profileUser, setProfileUser] = useState<User | null | undefined>(undefined);
 

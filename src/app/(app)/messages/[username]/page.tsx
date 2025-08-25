@@ -16,7 +16,8 @@ import { format } from 'date-fns';
 import Link from 'next/link';
 import MessagesPage from '../page';
 
-export default function ConversationPage({ params: { username } }: { params: { username: string } }) {
+export default function ConversationPage({ params }: { params: { username: string } }) {
+  const { username } = params;
   const { user: currentUser, users, getMessages, addMessage } = useAuth();
   const [otherUser, setOtherUser] = useState<User | null | undefined>(undefined);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -50,12 +51,12 @@ export default function ConversationPage({ params: { username } }: { params: { u
   if (otherUser === null) return notFound();
 
   return (
-     <div className="h-full md:h-[calc(100vh-6rem)] md:grid md:grid-cols-3">
+     <div className="h-full md:h-[calc(100vh-6rem)] grid grid-cols-1 md:grid-cols-3">
        <div className="hidden md:block md:col-span-1">
           {/* This part will be hidden on mobile */}
           <MessagesPage />
        </div>
-       <div className="h-full md:col-span-2">
+       <div className="h-full col-span-1 md:col-span-2">
         <Card className="h-full flex flex-col">
           <div className="p-4 border-b flex items-center gap-4">
               <Button variant="ghost" size="icon" className="md:hidden" onClick={() => router.push('/messages')}>

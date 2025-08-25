@@ -85,12 +85,13 @@ function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedU
 
 
 export default function ProfilePage({ params }: { params: { username: string } }) {
+  const { username } = params;
   const { user: currentUser, users, getUser } = useAuth();
   const [profileUser, setProfileUser] = useState<User | null | undefined>(undefined);
 
   useEffect(() => {
-    setProfileUser(getUser(params.username));
-  }, [params.username, users, getUser]);
+    setProfileUser(getUser(username));
+  }, [username, users, getUser]);
 
   if (profileUser === undefined) {
     return <div className="text-center">Loading profile...</div>;
@@ -116,7 +117,7 @@ export default function ProfilePage({ params }: { params: { username: string } }
                 <Image
                     src={profileUser.profilePictures![0]}
                     alt={`${profileUser.username}'s banner`}
-                    layout="fill"
+                    fill
                     objectFit="cover"
                     className="opacity-50 blur-sm"
                     data-ai-hint="abstract background"
@@ -170,7 +171,7 @@ export default function ProfilePage({ params }: { params: { username: string } }
                                 {profileUser.profilePictures?.map((pic, index) => (
                                     <CarouselItem key={index}>
                                         <div className="aspect-square relative rounded-lg overflow-hidden border">
-                                            <Image src={pic} alt={`Profile picture ${index + 1}`} layout="fill" objectFit="cover" data-ai-hint="lifestyle fashion" />
+                                            <Image src={pic} alt={`Profile picture ${index + 1}`} fill objectFit="cover" data-ai-hint="lifestyle fashion" />
                                         </div>
                                     </CarouselItem>
                                 ))}
