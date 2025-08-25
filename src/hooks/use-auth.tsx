@@ -24,6 +24,7 @@ type Action =
   | { type: 'LOGOUT' }
   | { type: 'SIGNUP_SUCCESS'; payload: { user: User } }
   | { type: 'UPDATE_USER'; payload: { updatedUser: User } }
+  | { type: 'DELETE_USER'; payload: { username: string } }
   | { type: 'ADD_POST'; payload: { post: Post } }
   | { type: 'UPDATE_POST'; payload: { updatedPost: Post } }
   | { type: 'DELETE_POST'; payload: { postId: string } }
@@ -40,7 +41,8 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
     case 'LOGOUT':
       return { ...state, currentUser: null, isAuthenticated: false };
     case 'SIGNUP_SUCCESS':
-      return { ...state, users: [...state.users, action.payload.user] };
+        const newUser = { ...action.payload.user, role: 'user' as const };
+        return { ...state, users: [...state.users, newUser] };
     case 'UPDATE_USER': {
       const { updatedUser } = action.payload;
       return {
@@ -48,6 +50,23 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
         users: state.users.map(u => (u.username === updatedUser.username ? updatedUser : u)),
         currentUser: state.currentUser?.username === updatedUser.username ? updatedUser : state.currentUser,
       };
+    }
+    case 'DELETE_USER': {
+        const { username } = action.payload;
+        // Prevent admin from deleting themselves
+        if (state.currentUser?.username === username && state.currentUser?.role === 'admin') {
+            return state;
+        }
+        return {
+            ...state,
+            users: state.users.filter(u => u.username !== username),
+            posts: state.posts.filter(p => p.author !== username),
+            hotspots: state.hotspots.filter(h => h.author !== username),
+            messages: state.messages.filter(m => m.sender !== username && m.receiver !== username),
+            // If the deleted user is the current user, log them out.
+            currentUser: state.currentUser?.username === username ? null : state.currentUser,
+            isAuthenticated: state.currentUser?.username === username ? false : state.isAuthenticated,
+        };
     }
     case 'ADD_POST':
       return { ...state, posts: [action.payload.post, ...state.posts] };
@@ -150,6 +169,10 @@ export const useAuth = () => {
   const updateUser = useCallback((updatedUser: User) => {
     dispatch({ type: 'UPDATE_USER', payload: { updatedUser } });
   }, [dispatch]);
+
+  const deleteUser = useCallback((username: string) => {
+    dispatch({ type: 'DELETE_USER', payload: { username } });
+  }, [dispatch]);
   
   const getUser = useCallback((username: string): User | null => {
     return state.users.find(u => u.username === username) || null;
@@ -249,6 +272,7 @@ export const useAuth = () => {
     signup,
     logout,
     updateUser,
+    deleteUser,
     getUser,
     addPost,
     updatePost,

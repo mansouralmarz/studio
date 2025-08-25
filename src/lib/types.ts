@@ -4,6 +4,7 @@ export interface User {
   bio?: string;
   description?: string;
   profilePictures?: string[];
+  role?: 'user' | 'admin';
 }
 
 export interface Post {

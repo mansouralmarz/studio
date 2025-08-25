@@ -102,7 +102,7 @@ function DeletePostAlert({ postId, onDeleted }: { postId: string, onDeleted: () 
                 <AlertDialogHeader>
                     <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        This action cannot be undone. This will permanently delete your post.
+                        This action cannot be undone. This will permanently delete this post.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -145,6 +145,12 @@ export default function TimelinePage() {
 
   const handlePostDelete = () => {
     setPosts(getPosts());
+  }
+  
+  const canModerate = (postAuthor: string) => {
+    if (!user) return false;
+    if (user.role === 'admin') return true;
+    return user.username === postAuthor;
   }
 
   return (
@@ -194,7 +200,7 @@ export default function TimelinePage() {
                       {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}
                     </p>
                   </div>
-                  {post.author === user?.username && (
+                  {canModerate(post.author) && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-8 w-8">

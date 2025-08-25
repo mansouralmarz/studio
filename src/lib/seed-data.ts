@@ -2,6 +2,14 @@ import type { User, Post, Hotspot, Message } from '@/lib/types';
 
 export const seedUsers: User[] = [
   {
+    username: "Donotfuckingtrashthis",
+    password: "DiD$Ijust/FuckingDo.This?!",
+    bio: "Administrator",
+    description: "This is the primary administrator account.",
+    profilePictures: [],
+    role: "admin"
+  },
+  {
     username: "aurora",
     password: "password123",
     bio: "Chasing the digital light.",
@@ -10,7 +18,8 @@ export const seedUsers: User[] = [
       "https://placehold.co/600x400.png",
       "https://placehold.co/600x600.png",
       "https://placehold.co/400x600.png"
-    ]
+    ],
+    role: 'user'
   },
   {
     username: "neo",
@@ -19,7 +28,8 @@ export const seedUsers: User[] = [
     description: "Software developer by day, dreamer by night. I'm passionate about building immersive experiences and pushing the boundaries of what's possible with code. Currently fascinated by decentralized systems and the future of the web.",
     profilePictures: [
       "https://placehold.co/600x400.png"
-    ]
+    ],
+    role: 'user'
   },
   {
     username: "luna",
@@ -29,7 +39,8 @@ export const seedUsers: User[] = [
     profilePictures: [
       "https://placehold.co/600x400.png",
       "https://placehold.co/600x600.png"
-    ]
+    ],
+    role: 'user'
   },
   {
     username: "rex",
@@ -39,7 +50,8 @@ export const seedUsers: User[] = [
     profilePictures: [
       "https://placehold.co/600x400.png",
       "https://placehold.co/400x600.png",
-    ]
+    ],
+    role: 'user'
   }
 ];
 
