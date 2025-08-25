@@ -317,7 +317,7 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
     const [imageUri, setImageUri] = useState<string | null>(null);
     const [videoUri, setVideoUri] = useState<string | null>(null);
     const { toast } = useToast();
-    const [isTextPostOpen, setIsTextPostOpen] = useState(false);
+    const [isPostDialogOpen, setIsPostDialogOpen] = useState(false);
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>, fileType: 'image' | 'video') => {
         const file = e.target.files?.[0];
@@ -332,7 +332,7 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
                     setVideoUri(result);
                     setImageUri(null); // Ensure only one media type is selected
                 }
-                setIsTextPostOpen(true);
+                setIsPostDialogOpen(true); // Open dialog when file is selected
             };
             reader.readAsDataURL(file);
         }
@@ -345,22 +345,20 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
             return;
         };
         addPost({ text: newPostText, imageUrl: imageUri || undefined, videoUrl: videoUri || undefined });
-        setNewPostText("");
-        setImageUri(null);
-        setVideoUri(null);
+        resetAndClose();
         onPost();
         toast({ title: "Post created!" });
-        setIsTextPostOpen(false);
     };
     
-    const openTextDialog = () => {
-        if(newPostText.trim()) {
-            setIsTextPostOpen(true);
+    const openPostDialog = () => {
+        // Open dialog if there's text or any media selected
+        if(newPostText.trim() || imageUri || videoUri) {
+            setIsPostDialogOpen(true);
         }
     }
     
     const resetAndClose = () => {
-        setIsTextPostOpen(false);
+        setIsPostDialogOpen(false);
         // Delay reset to avoid flicker
         setTimeout(() => {
             setNewPostText("");
@@ -377,6 +375,7 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
                     className="bg-background border-0 focus-visible:ring-1 focus-visible:ring-primary"
                     value={newPostText}
                     onChange={(e) => setNewPostText(e.target.value)}
+                    onFocus={() => { if(newPostText) setIsPostDialogOpen(true); }}
                 />
                 <div className="flex justify-between items-center">
                     <div className="flex gap-4">
@@ -389,13 +388,13 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
                         </Label>
                         <Input id="post-video-upload" type="file" accept="video/*" className="hidden" onChange={(e) => handleFileChange(e, 'video')} />
                     </div>
-                    <Button onClick={openTextDialog} disabled={!newPostText.trim()}>
+                    <Button onClick={openPostDialog} disabled={!newPostText.trim() && !imageUri && !videoUri}>
                         Post <Send className="ml-2 h-4 w-4" />
                     </Button>
                 </div>
             </div>
             
-            <Dialog open={isTextPostOpen} onOpenChange={setIsTextPostOpen}>
+            <Dialog open={isPostDialogOpen} onOpenChange={setIsPostDialogOpen}>
                 <DialogContent onEscapeKeyDown={resetAndClose} onPointerDownOutside={resetAndClose}>
                     <DialogHeader>
                         <DialogTitle>Create Post</DialogTitle>
@@ -494,3 +493,5 @@ export default function TimelinePage() {
     </div>
   );
 }
+
+    
