@@ -114,7 +114,7 @@ export default function HotspotPage() {
                     </p>
                 </CardHeader>
                 <CardContent className="p-0">
-                  <LinkifiedText text={hotspot.description} className="text-muted-foreground" />
+                   <p className="text-muted-foreground"><LinkifiedText text={hotspot.description} /></p>
                 </CardContent>
               </div>
             </Card>

@@ -263,7 +263,7 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
             </div>
             </CardHeader>
             <CardContent className="px-4 pb-4 space-y-4">
-                <LinkifiedText text={post.text} className="whitespace-pre-wrap" />
+                <p className="whitespace-pre-wrap"><LinkifiedText text={post.text} /></p>
                 {post.imageUrls && post.imageUrls.length > 0 && (
                      <div className={cn(
                         "grid gap-2",
@@ -316,7 +316,7 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
                                                 {formatDistanceToNow(new Date(reply.createdAt), { addSuffix: true })}
                                             </p>
                                         </div>
-                                        <LinkifiedText text={reply.text} className="text-sm mt-1" />
+                                        <p className="text-sm mt-1"><LinkifiedText text={reply.text} /></p>
                                     </div>
                                 </div>
                             ))}

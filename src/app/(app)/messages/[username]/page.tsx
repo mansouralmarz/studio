@@ -75,7 +75,7 @@ export default function ConversationPage({ params }: { params: { username: strin
                           "rounded-lg px-4 py-2",
                           msg.sender === currentUser?.username ? 'bg-primary text-primary-foreground' : 'bg-muted'
                       )}>
-                          <LinkifiedText text={msg.text} />
+                          <p><LinkifiedText text={msg.text} /></p>
                           <p className="text-xs opacity-70 mt-1 text-right">
                               {format(new Date(msg.createdAt), 'p')}
                           </p>
