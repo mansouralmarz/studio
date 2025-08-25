@@ -77,8 +77,8 @@ function DeleteConversationAlert({ username, onDeleted }: { username: string, on
     return (
         <AlertDialog>
             <AlertDialogTrigger asChild>
-                 <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10" onClick={(e) => e.stopPropagation()}>
-                    <Trash2 className="h-4 w-4" />
+                 <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive hover:bg-destructive/10" onClick={(e) => {e.preventDefault(); e.stopPropagation()}}>
+                    <Trash2 className="h-3 w-3" />
                 </Button>
             </AlertDialogTrigger>
              <AlertDialogContent>
@@ -129,20 +129,24 @@ function ConversationList() {
                 : lastMessage.text;
 
               return (
-                <div key={user.username} className={cn("group rounded-lg flex items-center pr-2", isActive && "bg-muted")}>
-                    <Link href={`/messages/${user.username}`} className="block flex-grow">
-                        <div className={cn(
-                            "flex items-start gap-3 p-3 transition-colors cursor-pointer",
-                        )}>
-                            <Avatar>
-                            <AvatarImage src={user.profilePictures?.[0]} data-ai-hint="profile picture" />
-                            <AvatarFallback>
-                                {user.username.charAt(0).toUpperCase()}
-                            </AvatarFallback>
-                            </Avatar>
-                            <div className="flex-grow overflow-hidden">
+                <Link href={`/messages/${user.username}`} key={user.username} className={cn("group rounded-lg block", isActive && "bg-muted")}>
+                    <div className={cn(
+                        "flex items-start gap-3 p-3 transition-colors cursor-pointer",
+                    )}>
+                        <Avatar>
+                        <AvatarImage src={user.profilePictures?.[0]} data-ai-hint="profile picture" />
+                        <AvatarFallback>
+                            {user.username.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-grow overflow-hidden">
                             <div className="flex justify-between items-center">
-                                <span className="font-medium truncate">{user.username}</span>
+                                <div className="flex items-center gap-1">
+                                    <span className="font-medium truncate">{user.username}</span>
+                                     <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <DeleteConversationAlert username={user.username} onDeleted={handleConversationDeleted} />
+                                    </div>
+                                </div>
                                 <span className="text-xs text-muted-foreground flex-shrink-0">
                                     {formatDistanceToNow(new Date(lastMessage.createdAt), { addSuffix: true })}
                                 </span>
@@ -151,13 +155,9 @@ function ConversationList() {
                                 {lastMessage.sender === currentUser?.username && 'You: '}
                                 {typeof messageContent === "string" ? <LinkifiedText text={messageContent} /> : messageContent}
                             </div>
-                            </div>
                         </div>
-                    </Link>
-                    <div className="flex-shrink-0">
-                         <DeleteConversationAlert username={user.username} onDeleted={handleConversationDeleted} />
                     </div>
-                </div>
+                </Link>
               )
             })
           )}
