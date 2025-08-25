@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, ChangeEvent, useRef } from "react";
+import { useState, ChangeEvent, useRef } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import type { Post } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -383,7 +383,7 @@ function CreatePostForm({ onPost }: { onPost: () => void }) {
         <div className="w-full space-y-4">
             <Textarea
                 placeholder="What's on your mind?"
-                className="bg-muted border-0 focus-visible:ring-0 focus-visible:ring-offset-0 min-h-[80px]"
+                className="bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 min-h-[80px]"
                 value={newPostText}
                 onChange={(e) => setNewPostText(e.target.value)}
             />
