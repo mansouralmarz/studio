@@ -81,11 +81,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const savedStateJSON = localStorage.getItem(APP_STATE_KEY);
       if (savedStateJSON) {
         const savedState = JSON.parse(savedStateJSON);
+        // Restore current user session
+        if (savedState.currentUser) {
+          savedState.isAuthenticated = true;
+        }
         dispatch({ type: 'INITIALIZE_STATE', payload: savedState });
       } else {
         // If no state in localStorage, initialize with seed data
         dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
-        localStorage.setItem(APP_STATE_KEY, JSON.stringify(seedData));
       }
     } catch (error) {
       console.error("Failed to process state from localStorage", error);
@@ -100,8 +103,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // We skip the initial save because the state is still loading.
     if (!state.isLoading) {
       try {
-        // We create a version of the state to save, but without the loading flag.
-        const stateToSave = { ...state, isLoading: undefined };
+        const stateToSave = { ...state };
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
       } catch (error) {
         console.error("Failed to save state to localStorage", error);

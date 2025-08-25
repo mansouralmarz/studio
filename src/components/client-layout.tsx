@@ -2,9 +2,47 @@
 "use client";
 
 import { AuthProvider } from "@/hooks/use-auth";
+import { useState, useEffect } from "react";
+import { GatekeeperForm } from "./gatekeeper-form";
+
+
+const GATEKEEPER_KEY = 'enclave-gate-passed';
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
-  // The gatekeeper logic has been removed.
-  // AuthProvider now handles the entire auth lifecycle, including persistence.
+  const [isGatePassed, setIsGatePassed] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    try {
+        const hasPassed = sessionStorage.getItem(GATEKEEPER_KEY) === 'true';
+        setIsGatePassed(hasPassed);
+    } catch (e) {
+        // sessionStorage is not available
+    } finally {
+        setIsLoading(false);
+    }
+  }, []);
+
+  const handleGateSuccess = () => {
+    try {
+        sessionStorage.setItem(GATEKEEPER_KEY, 'true');
+    } catch (e) {
+        // sessionStorage is not available
+    }
+    setIsGatePassed(true);
+  };
+  
+  if (isLoading) {
+    return (
+        <div className="flex min-h-screen items-center justify-center">
+            <p>Loading...</p>
+        </div>
+    );
+  }
+
+  if (!isGatePassed) {
+    return <GatekeeperForm onSuccess={handleGateSuccess} />;
+  }
+
   return <AuthProvider>{children}</AuthProvider>;
 }
