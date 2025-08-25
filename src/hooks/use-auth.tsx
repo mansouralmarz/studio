@@ -233,14 +233,13 @@ export const useAuth = () => {
     return state.users.find(u => u.username === username) || null;
   }, [state.users]);
   
-  const addPost = useCallback(({ text, imageUrl, gifUrl, parentId }: { text?: string; imageUrl?: string, gifUrl?: string, parentId?: string | null; }) => {
+  const addPost = useCallback(({ text, imageUrl, parentId }: { text?: string; imageUrl?: string, parentId?: string | null; }) => {
     if (!state.currentUser) return;
     const newPost: Post = {
       id: Date.now().toString(),
       author: state.currentUser.username,
       text,
       imageUrl,
-      gifUrl,
       createdAt: new Date().toISOString(),
       parentId: parentId || null,
       likes: []

@@ -11,7 +11,7 @@ import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Image from "next/image";
 import { formatDistanceToNow } from "date-fns";
-import { ImageIcon, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart, Video } from "lucide-react";
+import { ImageIcon, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
@@ -38,7 +38,6 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
-import { VideoToGifEditor } from "@/components/video-to-gif-editor";
 
 
 function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost: Post) => void }) {
@@ -88,7 +87,7 @@ function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost
                     placeholder="What's on your mind?"
                 />
                 
-                {(imageUri || post.gifUrl) && <Image src={imageUri || post.gifUrl!} alt="Preview" width={400} height={400} className="rounded-md object-contain" />}
+                {imageUri && <Image src={imageUri} alt="Preview" width={400} height={400} className="rounded-md object-contain" />}
                 
                 <div className="grid w-full max-w-sm items-center gap-1.5">
                     <Label htmlFor="picture">Image</Label>
@@ -245,14 +244,13 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
             </CardHeader>
             <CardContent className="px-4 pb-4 space-y-4">
                 {post.text && <p className="whitespace-pre-wrap">{post.text}</p>}
-                {(post.imageUrl || post.gifUrl) && (
+                {post.imageUrl && (
                     <div className="relative aspect-video rounded-lg overflow-hidden border">
                     <Image
-                        src={post.imageUrl || post.gifUrl!}
+                        src={post.imageUrl}
                         alt="Post content"
                         fill
                         objectFit="cover"
-                        unoptimized={!!post.gifUrl} // Prevent Next.js optimization for GIFs
                         data-ai-hint="social media post"
                     />
                     </div>
@@ -307,9 +305,6 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
     const { addPost } = useAuth();
     const [newPostText, setNewPostText] = useState("");
     const [imageUri, setImageUri] = useState<string | null>(null);
-    const [gifUri, setGifUri] = useState<string | null>(null);
-    const [videoFile, setVideoFile] = useState<File | null>(null);
-    const [isGifEditorOpen, setIsGifEditorOpen] = useState(false);
     const { toast } = useToast();
     const [isTextPostOpen, setIsTextPostOpen] = useState(false);
 
@@ -325,29 +320,15 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
         }
     };
     
-    const handleVideoChange = (e: ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            setVideoFile(file);
-            setIsGifEditorOpen(true);
-        }
-    }
-    
-    const handleGifCreated = (gifUrl: string) => {
-        setGifUri(gifUrl);
-        setIsGifEditorOpen(false);
-        setIsTextPostOpen(true); // Open post dialog after creating gif
-    }
 
     const handlePost = () => {
-        if (!newPostText.trim() && !imageUri && !gifUri) {
+        if (!newPostText.trim() && !imageUri) {
             toast({ variant: "destructive", title: "Post cannot be empty." });
             return;
         };
-        addPost({ text: newPostText, imageUrl: imageUri || undefined, gifUrl: gifUri || undefined });
+        addPost({ text: newPostText, imageUrl: imageUri || undefined });
         setNewPostText("");
         setImageUri(null);
-        setGifUri(null);
         onPost();
         toast({ title: "Post created!" });
         setIsTextPostOpen(false);
@@ -365,7 +346,6 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
         setTimeout(() => {
             setNewPostText("");
             setImageUri(null);
-            setGifUri(null);
         }, 300);
     }
 
@@ -384,10 +364,6 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
                             <ImageIcon className="text-muted-foreground" />
                         </Label>
                         <Input id="post-image-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
-                        <Label htmlFor="post-video-upload" className="cursor-pointer">
-                            <Video className="text-muted-foreground" />
-                        </Label>
-                        <Input id="post-video-upload" type="file" accept="video/*" className="hidden" onChange={handleVideoChange} />
                     </div>
                     <Button onClick={openTextDialog} disabled={!newPostText.trim()}>
                         Post <Send className="ml-2 h-4 w-4" />
@@ -395,13 +371,6 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
                 </div>
             </div>
             
-            <VideoToGifEditor 
-                videoFile={videoFile}
-                isOpen={isGifEditorOpen}
-                onClose={() => setIsGifEditorOpen(false)}
-                onGifCreated={handleGifCreated}
-            />
-
             <Dialog open={isTextPostOpen} onOpenChange={setIsTextPostOpen}>
                 <DialogContent onEscapeKeyDown={resetAndClose} onPointerDownOutside={resetAndClose}>
                     <DialogHeader>
@@ -413,22 +382,21 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
                         value={newPostText}
                         onChange={(e) => setNewPostText(e.target.value)}
                     />
-                    {(imageUri || gifUri) && (
+                    {imageUri && (
                         <div className="flex flex-col gap-2">
                             <Label>Preview</Label>
                             <Image 
-                                src={imageUri || gifUri!} 
+                                src={imageUri} 
                                 alt="Preview" 
                                 width={400} 
                                 height={400} 
                                 className="rounded-md object-contain"
-                                unoptimized={!!gifUri}
                              />
                         </div>
                     )}
                     <DialogFooter>
                         <Button variant="ghost" onClick={resetAndClose}>Cancel</Button>
-                        <Button onClick={handlePost} disabled={!newPostText.trim() && !imageUri && !gifUri}>Post</Button>
+                        <Button onClick={handlePost} disabled={!newPostText.trim() && !imageUri}>Post</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
