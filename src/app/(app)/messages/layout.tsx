@@ -129,7 +129,7 @@ function ConversationList() {
                 : lastMessage.text;
 
               return (
-                <div key={user.username} className={cn("group relative", isActive && "bg-muted", "rounded-lg flex items-center")}>
+                <div key={user.username} className={cn("group relative rounded-lg flex items-center", isActive && "bg-muted")}>
                     <Link href={`/messages/${user.username}`} className="block flex-grow">
                     <div className={cn(
                         "flex items-start gap-3 p-3 transition-colors cursor-pointer",
