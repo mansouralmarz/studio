@@ -12,7 +12,7 @@ export default function SignUpPage() {
           </div>
           <h1 className="text-3xl font-headline font-bold">Create Account</h1>
           <p className="text-muted-foreground">
-            Join the Enclave. Choose your unique identity.
+            Join the Flare. Choose your unique identity.
           </p>
         </div>
         <SignUpForm />

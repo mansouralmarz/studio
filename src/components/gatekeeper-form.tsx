@@ -41,7 +41,7 @@ export function GatekeeperForm({ onSuccess }: { onSuccess: () => void }) {
     if (values.password === GATE_PASSWORD) {
       toast({
         title: "Access Granted",
-        description: "Welcome to the Enclave.",
+        description: "Welcome to Flare.",
       });
       onSuccess();
     } else {
@@ -62,7 +62,7 @@ export function GatekeeperForm({ onSuccess }: { onSuccess: () => void }) {
             <div className="inline-block bg-primary/10 p-3 rounded-full">
                 <LockKeyhole className="h-8 w-8 text-primary" />
             </div>
-          <h1 className="text-3xl font-headline font-bold">Enter the Enclave</h1>
+          <h1 className="text-3xl font-headline font-bold">Enter Flare</h1>
           <p className="text-muted-foreground">
             This space is password protected.
           </p>

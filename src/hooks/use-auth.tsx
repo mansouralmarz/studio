@@ -5,7 +5,7 @@ import React, { createContext, useContext, useReducer, useEffect, ReactNode, use
 import type { User, Post, Hotspot, Message } from '@/lib/types';
 import { seedData, seedUsers } from '@/lib/seed-data';
 
-const APP_STATE_KEY = 'enclave-app-state';
+const APP_STATE_KEY = 'flare-app-state';
 
 // 1. State and Action Types
 interface AuthState {

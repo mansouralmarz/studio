@@ -12,7 +12,7 @@ export default function LoginPage() {
             </div>
           <h1 className="text-3xl font-headline font-bold">Welcome Back</h1>
           <p className="text-muted-foreground">
-            Sign in to continue to your Enclave.
+            Sign in to continue to your Flare.
           </p>
         </div>
         <LoginForm />

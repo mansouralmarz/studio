@@ -6,7 +6,7 @@ import { useState, useEffect } from "react";
 import { GatekeeperForm } from "./gatekeeper-form";
 
 
-const GATEKEEPER_KEY = 'enclave-gate-passed';
+const GATEKEEPER_KEY = 'flare-gate-passed';
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   const [isGatePassed, setIsGatePassed] = useState(false);

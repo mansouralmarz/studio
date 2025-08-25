@@ -4,7 +4,7 @@ import { ClientLayout } from "@/components/client-layout";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Enclave",
+  title: "Flare",
   description: "An exclusive social space.",
 };
 
