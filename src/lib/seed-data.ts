@@ -1,3 +1,4 @@
+
 import type { User, Post, Hotspot, Message } from '@/lib/types';
 
 export const seedUsers: User[] = [
@@ -7,7 +8,8 @@ export const seedUsers: User[] = [
     bio: "Administrator",
     description: "This is the primary administrator account.",
     profilePictures: [],
-    role: "admin"
+    role: "admin",
+    status: 'active'
   },
   {
     username: "aurora",
@@ -19,7 +21,8 @@ export const seedUsers: User[] = [
       "https://placehold.co/600x600.png",
       "https://placehold.co/400x600.png"
     ],
-    role: 'user'
+    role: 'user',
+    status: 'active'
   },
   {
     username: "neo",
@@ -29,7 +32,8 @@ export const seedUsers: User[] = [
     profilePictures: [
       "https://placehold.co/600x400.png"
     ],
-    role: 'user'
+    role: 'user',
+    status: 'active'
   },
   {
     username: "luna",
@@ -40,7 +44,8 @@ export const seedUsers: User[] = [
       "https://placehold.co/600x400.png",
       "https://placehold.co/600x600.png"
     ],
-    role: 'user'
+    role: 'user',
+    status: 'active'
   },
   {
     username: "rex",
@@ -51,7 +56,8 @@ export const seedUsers: User[] = [
       "https://placehold.co/600x400.png",
       "https://placehold.co/400x600.png",
     ],
-    role: 'user'
+    role: 'user',
+    status: 'active'
   }
 ];
 
@@ -63,26 +69,30 @@ export const seedPosts: Post[] = [
     author: 'aurora',
     text: 'Just finished a new piece. The colors feel alive tonight.',
     imageUrl: 'https://placehold.co/800x450.png',
-    createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString()
+    createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
+    parentId: null
   },
   {
     id: 'p2',
     author: 'neo',
     text: 'Deep dive into procedural generation algorithms. The patterns emerging are mesmerizing. #code #genart',
-    createdAt: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString()
+    createdAt: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString(),
+    parentId: null
   },
   {
     id: 'p3',
     author: 'luna',
     text: 'New track coming soon! It’s a mix of lo-fi beats and ambient soundscapes. Can’t wait to share it.',
-    createdAt: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString()
+    createdAt: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(),
+    parentId: null
   },
    {
     id: 'p4',
     author: 'rex',
     text: 'View from the summit. Worth every step.',
     imageUrl: 'https://placehold.co/800x600.png',
-    createdAt: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString()
+    createdAt: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    parentId: null
   }
 ];
 
