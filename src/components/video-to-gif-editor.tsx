@@ -26,14 +26,16 @@ export function VideoToGifEditor({
   const [ffmpeg, setFfmpeg] = useState<FFmpeg | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [trimRange, setTrimRange] = useState([0, 100]);
+  const [trimRange, setTrimRange] = useState([0, 0]);
   const [speed, setSpeed] = useState(1);
   const [progress, setProgress] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoSrc, setVideoSrc] = useState<string | null>(null);
+  const [videoDuration, setVideoDuration] = useState(0);
 
   useEffect(() => {
     const loadFFmpeg = async () => {
+      setIsLoading(true);
       const ffmpegInstance = new FFmpeg();
       ffmpegInstance.on('log', ({ message }) => {
         console.log(message);
@@ -42,9 +44,6 @@ export function VideoToGifEditor({
         setProgress(Math.round(progress * 100));
       });
       
-      // This is the critical change to fix the Next.js build issue.
-      // We manually create a worker from a Blob URL to prevent Next.js
-      // from trying to parse the ffmpeg-core.js file at build time.
       const workerURL = URL.createObjectURL(new Blob([`
         importScripts("${baseURL}/ffmpeg-core.js");
       `], { type: 'text/javascript' }));
@@ -63,15 +62,25 @@ export function VideoToGifEditor({
       if (videoFile && videoRef.current) {
           const url = URL.createObjectURL(videoFile);
           setVideoSrc(url);
-          videoRef.current.src = url;
-          videoRef.current.onloadedmetadata = () => {
-              if(videoRef.current && isFinite(videoRef.current.duration)) {
-                setTrimRange([0, videoRef.current!.duration]);
+          
+          const videoElement = videoRef.current;
+          videoElement.src = url;
+          
+          const handleMetadata = () => {
+              if(isFinite(videoElement.duration)) {
+                setVideoDuration(videoElement.duration);
+                setTrimRange([0, videoElement.duration]);
               }
           };
-          return () => URL.revokeObjectURL(url);
+
+          videoElement.addEventListener('loadedmetadata', handleMetadata);
+
+          return () => {
+            URL.revokeObjectURL(url);
+            videoElement.removeEventListener('loadedmetadata', handleMetadata);
+          }
       }
-  }, [videoFile]);
+  }, [videoFile, isOpen]);
 
   const handleGenerateGif = async () => {
     if (!ffmpeg || !videoFile || !videoRef.current) return;
@@ -99,11 +108,9 @@ export function VideoToGifEditor({
     setIsProcessing(false);
     onClose();
   };
-  
-  const videoDuration = videoRef.current?.duration || 1;
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[525px]">
         <DialogHeader>
           <DialogTitle>Create a GIF</DialogTitle>
