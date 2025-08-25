@@ -10,12 +10,48 @@ import { Input } from '@/components/ui/input';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card } from '@/components/ui/card';
-import { Send, ArrowLeft, Image as ImageIcon, X } from 'lucide-react';
+import { Send, ArrowLeft, Image as ImageIcon, X, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { LinkifiedText } from '@/components/linkified-text';
 import Image from 'next/image';
 import { Label } from '@/components/ui/label';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { useToast } from '@/hooks/use-toast';
+
+
+function DeleteConversationAlert({ username, onDeleted }: { username: string, onDeleted: () => void }) {
+    const { deleteConversation } = useAuth();
+    const { toast } = useToast();
+
+    const handleDelete = () => {
+        deleteConversation(username);
+        toast({ title: "Conversation deleted", description: "The chat history has been cleared." });
+        onDeleted();
+    };
+
+    return (
+        <AlertDialog>
+            <AlertDialogTrigger asChild>
+                 <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                    <Trash2 className="h-5 w-5" />
+                </Button>
+            </AlertDialogTrigger>
+             <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This will permanently delete the conversation with <span className="font-bold">@{username}</span> for both you and them. This action cannot be undone.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    );
+}
 
 export default function ConversationPage() {
   const params = useParams();
@@ -66,6 +102,10 @@ export default function ConversationPage() {
     }
   };
 
+  const onConversationDeleted = () => {
+      router.push('/messages');
+  }
+
   if (otherUser === undefined) return <div className="text-center">Loading...</div>;
   if (otherUser === null) return notFound();
 
@@ -79,7 +119,10 @@ export default function ConversationPage() {
               <AvatarImage src={otherUser.profilePictures?.[0]} data-ai-hint="profile picture" />
               <AvatarFallback>{otherUser.username.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
-          <h3 className="text-xl font-bold font-headline">{otherUser.username}</h3>
+          <div className="flex-grow">
+            <h3 className="text-xl font-bold font-headline">{otherUser.username}</h3>
+          </div>
+          <DeleteConversationAlert username={otherUser.username} onDeleted={onConversationDeleted} />
       </div>
       <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
           <div className="space-y-4">

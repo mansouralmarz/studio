@@ -62,49 +62,9 @@ function NewConversationDialog() {
     )
 }
 
-function DeleteConversationAlert({ username, onDeleted }: { username: string, onDeleted: () => void }) {
-    const { deleteConversation } = useAuth();
-    const { toast } = useToast();
-    const router = useRouter();
-
-    const handleDelete = () => {
-        deleteConversation(username);
-        toast({ title: "Conversation deleted", description: "The chat history has been cleared." });
-        onDeleted();
-        router.push('/messages');
-    };
-
-    return (
-        <AlertDialog>
-            <AlertDialogTrigger asChild>
-                 <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive hover:bg-destructive/10" onClick={(e) => {e.preventDefault(); e.stopPropagation()}}>
-                    <Trash2 className="h-3 w-3" />
-                </Button>
-            </AlertDialogTrigger>
-             <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        This will permanently delete the conversation with <span className="font-bold">@{username}</span> for both you and them. This action cannot be undone.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
-    );
-}
-
 function ConversationList() {
   const { conversationList, user: currentUser } = useAuth();
   const pathname = usePathname();
-
-  const handleConversationDeleted = () => {
-    // The hook will update the list, and we navigate away.
-    // No need to manually refresh here.
-  }
 
   return (
     <Card className="h-full flex flex-col">
@@ -141,12 +101,7 @@ function ConversationList() {
                         </Avatar>
                         <div className="flex-grow overflow-hidden">
                             <div className="flex justify-between items-center">
-                                <div className="flex items-center gap-1">
-                                    <span className="font-medium truncate">{user.username}</span>
-                                     <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <DeleteConversationAlert username={user.username} onDeleted={handleConversationDeleted} />
-                                    </div>
-                                </div>
+                                <span className="font-medium truncate">{user.username}</span>
                                 <span className="text-xs text-muted-foreground flex-shrink-0">
                                     {formatDistanceToNow(new Date(lastMessage.createdAt), { addSuffix: true })}
                                 </span>
