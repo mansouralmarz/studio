@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Check, Link as LinkIcon, Trash2, UserCheck, UserX, Users } from "lucide-react";
+import { Trash2, Users } from "lucide-react";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -21,7 +21,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 
 function DeleteUserAlert({ userToDelete, onDeleted }: { userToDelete: User, onDeleted: () => void }) {
@@ -66,62 +65,6 @@ function DeleteUserAlert({ userToDelete, onDeleted }: { userToDelete: User, onDe
     );
 }
 
-function PendingApprovalSection({ onUserUpdate }: { onUserUpdate: () => void }) {
-    const { users, approveUser } = useAuth();
-    const pendingUsers = users.filter(u => u.status === 'pending');
-
-    if (pendingUsers.length === 0) {
-        return null;
-    }
-
-    const handleApprove = (username: string) => {
-        approveUser(username);
-        onUserUpdate();
-    }
-
-    return (
-        <div className="space-y-4">
-            <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
-                <UserCheck className="text-primary" /> Pending Approvals
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {pendingUsers.map(user => (
-                    <Card key={user.username} className="flex flex-col">
-                        <CardContent className="p-6 flex flex-col items-center text-center gap-4 flex-grow">
-                            <Avatar className="h-24 w-24 border-2 border-amber-500">
-                                <AvatarImage src={user.profilePictures?.[0]} alt={user.username} data-ai-hint="profile portrait" />
-                                <AvatarFallback className="text-4xl">{user.username.charAt(0).toUpperCase()}</AvatarFallback>
-                            </Avatar>
-                            <h3 className="font-bold text-lg font-headline">{user.username}</h3>
-
-                            {user.socialMediaLinks && user.socialMediaLinks.length > 0 && (
-                                <div className="text-left w-full space-y-2 text-sm">
-                                    <p className="font-bold">Social Links:</p>
-                                    <ul className="space-y-1">
-                                    {user.socialMediaLinks.map((link, index) => (
-                                        <li key={index} className="flex items-center gap-2">
-                                            <LinkIcon className="h-4 w-4 text-muted-foreground"/>
-                                            <a href={link} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline truncate" title={link}>
-                                                {link.replace('https://', '').replace('www.','')}
-                                            </a>
-                                        </li>
-                                    ))}
-                                    </ul>
-                                </div>
-                            )}
-
-                        </CardContent>
-                        <div className="p-4 border-t">
-                             <Button className="w-full" onClick={() => handleApprove(user.username)}>
-                                <Check className="mr-2 h-4 w-4" /> Approve
-                            </Button>
-                        </div>
-                    </Card>
-                ))}
-            </div>
-        </div>
-    )
-}
 
 function ActiveParticipantsSection({ participants, onUserUpdate }: { participants: User[], onUserUpdate: () => void }) {
     return (
@@ -158,7 +101,7 @@ function ActiveParticipantsSection({ participants, onUserUpdate }: { participant
 }
 
 export default function ParticipantsPage() {
-  const { user: currentUser, users } = useAuth();
+  const { users } = useAuth();
   const [userList, setUserList] = useState(users);
 
   const handleUserUpdate = () => {
@@ -170,7 +113,6 @@ export default function ParticipantsPage() {
   return (
     <div className="space-y-8">
       <h1 className="text-4xl font-headline font-bold">Participants</h1>
-      {currentUser?.role === 'admin' && <PendingApprovalSection onUserUpdate={handleUserUpdate} />}
       <ActiveParticipantsSection participants={activeParticipants} onUserUpdate={handleUserUpdate} />
     </div>
   );

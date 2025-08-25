@@ -11,6 +11,7 @@ import {
   Users,
   LogOut,
   LockKeyhole,
+  UserCheck,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -39,6 +40,10 @@ export function AppHeader() {
     { href: "/hotspot", label: "Hotspot", icon: MapPin },
     { href: "/participants", label: "Participants", icon: Users },
   ];
+
+  if (user?.role === 'admin') {
+    topNavItems.push({ href: "/approval", label: "Approval", icon: UserCheck });
+  }
 
   return (
     <header className="sticky top-0 z-10 flex items-center justify-between p-4 border-b bg-background/80 backdrop-blur-sm">
