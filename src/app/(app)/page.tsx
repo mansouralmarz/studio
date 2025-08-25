@@ -188,13 +188,14 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
     };
 
     const handleLike = () => {
+        if (!user) return;
         likePost(post.id);
         // We rely on the parent component re-rendering to see the change
         onUpdate({
             ...post,
             likes: hasLiked 
-                ? post.likes?.filter(u => u !== user!.username) 
-                : [...(post.likes || []), user!.username],
+                ? post.likes?.filter(u => u !== user.username) 
+                : [...(post.likes || []), user.username],
         });
     }
 
@@ -242,7 +243,7 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
                 )}
             </CardContent>
             <CardFooter className="px-4 py-2 border-t flex items-center gap-4">
-                 <Button variant="ghost" size="sm" onClick={handleLike}>
+                 <Button variant="ghost" size="sm" onClick={handleLike} disabled={!user}>
                     <Heart className={cn("h-4 w-4 mr-2", hasLiked && "text-red-500 fill-current")} />
                     Like
                 </Button>
@@ -251,9 +252,9 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
                     Reply
                 </Button>
                 <span className="text-xs text-muted-foreground">
-                    {post.likes?.length || 0} likes
+                    {post.likes?.length || 0} {post.likes?.length === 1 ? 'like' : 'likes'}
                 </span>
-                 {replies.length > 0 && <span className="text-xs text-muted-foreground">{replies.length} replies</span>}
+                 {replies.length > 0 && <span className="text-xs text-muted-foreground">{replies.length} {replies.length === 1 ? 'reply' : 'replies'}</span>}
             </CardFooter>
             
             {(showReplyForm || replies.length > 0) && (
@@ -406,3 +407,5 @@ export default function TimelinePage() {
     </div>
   );
 }
+
+    
