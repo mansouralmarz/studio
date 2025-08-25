@@ -111,7 +111,7 @@ export default function ProfilePage() {
     return <div className="text-center">Loading profile...</div>;
   }
 
-  if (profileUser === null) {
+  if (!profileUser) {
     return notFound();
   }
   
@@ -186,5 +186,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    
