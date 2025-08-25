@@ -383,7 +383,7 @@ function CreatePostForm({ onPost }: { onPost: () => void }) {
         <div className="w-full space-y-4">
             <Textarea
                 placeholder="What's on your mind?"
-                className="bg-background border-0 focus-visible:ring-1 focus-visible:ring-primary min-h-[80px]"
+                className="bg-muted border-0 focus-visible:ring-0 focus-visible:ring-offset-0 min-h-[80px]"
                 value={newPostText}
                 onChange={(e) => setNewPostText(e.target.value)}
             />
