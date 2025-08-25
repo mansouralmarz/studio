@@ -11,7 +11,7 @@ import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Image from "next/image";
 import { formatDistanceToNow } from "date-fns";
-import { Camera, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart, X } from "lucide-react";
+import { ImagePlus, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
@@ -410,7 +410,7 @@ function CreatePostForm({ onPost }: { onPost: () => void }) {
             <div className="flex justify-between items-center">
                 <div className="flex gap-4">
                     <Label htmlFor="post-image-upload" className={cn("cursor-pointer", imageUris.length >= 2 && "cursor-not-allowed opacity-50")}>
-                        <Camera className="text-muted-foreground" />
+                        <ImagePlus className="text-muted-foreground" />
                     </Label>
                     <Input 
                         id="post-image-upload" 
@@ -487,3 +487,5 @@ export default function TimelinePage() {
     </div>
   );
 }
+
+    
