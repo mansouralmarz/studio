@@ -100,7 +100,6 @@ function DeleteConversationAlert({ username, onDeleted }: { username: string, on
 function ConversationList() {
   const { conversationList, user: currentUser } = useAuth();
   const pathname = usePathname();
-  const router = useRouter();
 
   const handleConversationDeleted = () => {
     // The hook will update the list, and we navigate away.
@@ -130,8 +129,8 @@ function ConversationList() {
                 : lastMessage.text;
 
               return (
-                <div key={user.username} className={cn("group relative", isActive && "bg-muted", "rounded-lg")}>
-                    <Link href={`/messages/${user.username}`} className="block">
+                <div key={user.username} className={cn("group relative", isActive && "bg-muted", "rounded-lg flex items-center")}>
+                    <Link href={`/messages/${user.username}`} className="block flex-grow">
                     <div className={cn(
                         "flex items-start gap-3 p-3 transition-colors cursor-pointer",
                     )}>
@@ -155,7 +154,7 @@ function ConversationList() {
                         </div>
                     </div>
                     </Link>
-                    <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="pr-2">
                          <DeleteConversationAlert username={user.username} onDeleted={handleConversationDeleted} />
                     </div>
                 </div>
