@@ -1,47 +1,48 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, ChangeEvent } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { User } from "@/lib/types";
 import { notFound, useParams } from "next/navigation";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Settings, MessageCircle, User as UserIcon } from "lucide-react";
+import { Settings, MessageCircle, User as UserIcon, X, Plus } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
-
 
 function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedUser: User) => void }) {
     const [bio, setBio] = useState(user.bio || "");
     const [description, setDescription] = useState(user.description || "");
-    const [pictures, setPictures] = useState(user.profilePictures && user.profilePictures.length > 0 ? user.profilePictures : [""]);
+    const [pictures, setPictures] = useState(user.profilePictures || [""]);
     const { toast } = useToast();
     const { updateUser } = useAuth();
     const [isOpen, setIsOpen] = useState(false);
 
-    const handlePictureChange = (index: number, value: string) => {
-        const newPictures = [...pictures];
-        newPictures[index] = value;
-        setPictures(newPictures);
+    const handleFileChange = (index: number, e: ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const newPictures = [...pictures];
+                newPictures[index] = event.target?.result as string;
+                setPictures(newPictures);
+            };
+            reader.readAsDataURL(file);
+        }
     };
-
+    
     const addPictureField = () => setPictures([...pictures, ""]);
     
     const removePictureField = (index: number) => {
-        if (pictures.length > 1) {
-            const newPictures = pictures.filter((_, i) => i !== index);
-            setPictures(newPictures);
-        } else {
-            setPictures([""]);
-        }
-    }
-
+        const newPictures = pictures.filter((_, i) => i !== index);
+        setPictures(newPictures.length > 0 ? newPictures : [""]);
+    };
 
     const handleSave = () => {
         const updatedUser = { 
@@ -77,18 +78,29 @@ function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedU
                         <Label htmlFor="description">Description</Label>
                         <Textarea id="description" value={description} onChange={e => setDescription(e.target.value)} placeholder="Tell us more about yourself" className="min-h-[120px]" />
                     </div>
-                    <div className="grid gap-2">
-                        <Label>Profile Pictures (URLs)</Label>
+                    <div className="grid gap-4">
+                        <Label>Profile Pictures</Label>
                         {pictures.map((pic, index) => (
-                             <div key={index} className="flex items-center gap-2">
-                                <Input value={pic} onChange={e => handlePictureChange(index, e.target.value)} placeholder="https://placehold.co/600x400.png" />
-                                <Button variant="destructive" size="sm" onClick={() => removePictureField(index)} disabled={pictures.length === 1 && pic === ""}>X</Button>
+                             <div key={index} className="flex flex-col gap-2">
+                                {pic && <Image src={pic} alt={`Preview ${index}`} width={100} height={100} className="rounded-md object-cover" />}
+                                <div className="flex items-center gap-2">
+                                   <Input id={`picture-${index}`} type="file" accept="image/*" onChange={(e) => handleFileChange(index, e)} />
+                                   <Button variant="destructive" size="icon" onClick={() => removePictureField(index)}>
+                                       <X className="h-4 w-4" />
+                                   </Button>
+                                </div>
                             </div>
                         ))}
-                         <Button variant="outline" size="sm" onClick={addPictureField}>Add another picture</Button>
+                         <Button variant="outline" size="sm" onClick={addPictureField}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            Add Picture
+                         </Button>
                     </div>
                 </div>
-                <Button onClick={handleSave}>Save Changes</Button>
+                <DialogFooter>
+                    <Button variant="ghost" onClick={() => setIsOpen(false)}>Cancel</Button>
+                    <Button onClick={handleSave}>Save Changes</Button>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     )

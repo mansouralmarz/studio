@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, ChangeEvent } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import type { Post } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Image from "next/image";
 import { formatDistanceToNow } from "date-fns";
-import { ImageIcon, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart } from "lucide-react";
+import { ImageIcon, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart, ImageUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
@@ -35,24 +35,35 @@ import {
     DialogHeader,
     DialogTitle,
     DialogFooter,
-    DialogTrigger,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { Label } from "@/components/ui/label";
 
 
 function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost: Post) => void }) {
     const [text, setText] = useState(post.text || "");
-    const [imageUrl, setImageUrl] = useState(post.imageUrl || "");
+    const [imageUri, setImageUri] = useState(post.imageUrl || "");
     const { updatePost } = useAuth();
     const { toast } = useToast();
     const [isOpen, setIsOpen] = useState(false);
 
+    const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (loadEvent) => {
+                setImageUri(loadEvent.target?.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
     const handleSave = () => {
-        if (!text.trim() && !imageUrl.trim()) {
+        if (!text.trim() && !imageUri.trim()) {
             toast({ variant: "destructive", title: "Post cannot be empty." });
             return;
         }
-        const updatedPost = { ...post, text, imageUrl };
+        const updatedPost = { ...post, text, imageUrl: imageUri };
         updatePost(updatedPost);
         onUpdate(updatedPost);
         toast({ title: "Post updated!" });
@@ -75,11 +86,14 @@ function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost
                     className="min-h-[120px]"
                     placeholder="What's on your mind?"
                 />
-                <Input 
-                    value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
-                    placeholder="Image URL (optional)"
-                />
+                
+                {imageUri && <Image src={imageUri} alt="Preview" width={400} height={400} className="rounded-md object-contain" />}
+                
+                <div className="grid w-full max-w-sm items-center gap-1.5">
+                    <Label htmlFor="picture">Image</Label>
+                    <Input id="picture" type="file" accept="image/*" onChange={handleFileChange} />
+                </div>
+
                 <DialogFooter>
                     <Button variant="ghost" onClick={() => setIsOpen(false)}>Cancel</Button>
                     <Button onClick={handleSave}>Save Changes</Button>
@@ -290,18 +304,30 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
 function CreatePostDialog({ onPost }: { onPost: () => void }) {
     const { user, addPost } = useAuth();
     const [newPostText, setNewPostText] = useState("");
-    const [imageUrl, setImageUrl] = useState("");
+    const [imageUri, setImageUri] = useState<string | null>(null);
     const { toast } = useToast();
     const [isOpen, setIsOpen] = useState(false);
 
+    const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (loadEvent) => {
+                setImageUri(loadEvent.target?.result as string);
+                setIsOpen(true); // Open dialog once image is selected
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
     const handlePost = () => {
-        if (!newPostText.trim() && !imageUrl.trim()) {
+        if (!newPostText.trim() && !imageUri) {
             toast({ variant: "destructive", title: "Post cannot be empty." });
             return;
         };
-        addPost({ text: newPostText, imageUrl });
+        addPost({ text: newPostText, imageUrl: imageUri || undefined });
         setNewPostText("");
-        setImageUrl("");
+        setImageUri(null);
         onPost();
         toast({ title: "Post created!" });
         setIsOpen(false);
@@ -317,12 +343,11 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
                     onChange={(e) => setNewPostText(e.target.value)}
                 />
                 <div className="flex justify-between items-center">
-                    <DialogTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                            <ImageIcon className="text-muted-foreground" />
-                        </Button>
-                    </DialogTrigger>
-                    <Button onClick={handlePost} disabled={!newPostText.trim() && !imageUrl.trim()}>
+                    <Label htmlFor="post-image-upload" className="cursor-pointer">
+                        <ImageIcon className="text-muted-foreground" />
+                    </Label>
+                    <Input id="post-image-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+                    <Button onClick={() => newPostText.trim() ? setIsOpen(true) : {}} disabled={!newPostText.trim()}>
                         Post <Send className="ml-2 h-4 w-4" />
                     </Button>
                 </div>
@@ -337,14 +362,15 @@ function CreatePostDialog({ onPost }: { onPost: () => void }) {
                     value={newPostText}
                     onChange={(e) => setNewPostText(e.target.value)}
                 />
-                <Input
-                    placeholder="Image URL (optional)"
-                    value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
-                />
+                {imageUri && (
+                    <div className="flex flex-col gap-2">
+                        <Label>Image Preview</Label>
+                        <Image src={imageUri} alt="Preview" width={400} height={400} className="rounded-md object-contain" />
+                    </div>
+                )}
                  <DialogFooter>
                     <Button variant="ghost" onClick={() => setIsOpen(false)}>Cancel</Button>
-                    <Button onClick={handlePost} disabled={!newPostText.trim() && !imageUrl.trim()}>Post</Button>
+                    <Button onClick={handlePost} disabled={!newPostText.trim() && !imageUri}>Post</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -407,5 +433,3 @@ export default function TimelinePage() {
     </div>
   );
 }
-
-    
