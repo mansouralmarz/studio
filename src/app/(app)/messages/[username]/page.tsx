@@ -4,7 +4,7 @@
 import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import type { Message, User } from '@/lib/types';
-import { notFound, useRouter } from 'next/navigation';
+import { notFound, useRouter, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -17,8 +17,9 @@ import { LinkifiedText } from '@/components/linkified-text';
 import Image from 'next/image';
 import { Label } from '@/components/ui/label';
 
-export default function ConversationPage({ params }: { params: { username: string } }) {
-  const { username } = params;
+export default function ConversationPage() {
+  const params = useParams();
+  const username = typeof params.username === 'string' ? params.username : '';
   const { user: currentUser, users, getMessages, addMessage, getUser } = useAuth();
   const [otherUser, setOtherUser] = useState<User | null | undefined>(undefined);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -29,10 +30,12 @@ export default function ConversationPage({ params }: { params: { username: strin
   const router = useRouter();
 
   useEffect(() => {
-    const user = getUser(username);
-    setOtherUser(user);
-    if (currentUser && user) {
-      setMessages(getMessages(user.username));
+    if (username) {
+        const user = getUser(username);
+        setOtherUser(user);
+        if (currentUser && user) {
+        setMessages(getMessages(user.username));
+        }
     }
   }, [username, users, currentUser, getMessages, getUser]);
 
