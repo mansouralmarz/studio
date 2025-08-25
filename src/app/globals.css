@@ -82,7 +82,29 @@
   body {
     @apply bg-background text-foreground;
     font-family: Arial, Helvetica, sans-serif;
-    background: linear-gradient(to bottom, hsl(var(--primary)) 0%, #000000 15%);
+    background-color: #000000;
     min-height: 100vh;
+  }
+  
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 30vh;
+    background: linear-gradient(180deg, hsl(var(--primary)) 0%, #0e0e0e 50%, #000000 100%);
+    background-size: 100% 300%;
+    animation: move-gradient 10s ease-in-out infinite alternate;
+    z-index: -1;
+  }
+
+  @keyframes move-gradient {
+    from {
+      background-position: 50% 0%;
+    }
+    to {
+      background-position: 50% 100%;
+    }
   }
 }
