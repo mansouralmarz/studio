@@ -215,6 +215,29 @@ export const useAuth = () => {
       (msg.sender === otherUsername && msg.receiver === state.currentUser!.username)
     ).sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   }, [state.messages, state.currentUser]);
+  
+  const getConversationList = useCallback(() => {
+    if (!state.currentUser) return [];
+
+    const conversations: { [key: string]: Message } = {};
+    state.messages.forEach(msg => {
+      const otherUser = msg.sender === state.currentUser!.username ? msg.receiver : msg.sender;
+      if (!conversations[otherUser] || new Date(msg.createdAt) > new Date(conversations[otherUser].createdAt)) {
+        conversations[otherUser] = msg;
+      }
+    });
+
+    return Object.values(conversations)
+      .map(msg => {
+        const otherUser = state.users.find(u => u.username === (msg.sender === state.currentUser!.username ? msg.receiver : msg.sender));
+        return {
+          user: otherUser,
+          lastMessage: msg
+        };
+      })
+      .filter(item => item.user)
+      .sort((a, b) => new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime());
+  }, [state.currentUser, state.messages, state.users]);
 
 
   return {
@@ -235,5 +258,8 @@ export const useAuth = () => {
     getHotspots,
     addMessage,
     getMessages,
+    getConversationList,
   };
 };
+
+    

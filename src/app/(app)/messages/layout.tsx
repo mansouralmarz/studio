@@ -1,0 +1,102 @@
+
+"use client";
+
+import { useAuth } from "@/hooks/use-auth";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import Link from "next/link";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Users, MessageSquareDashed } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { formatDistanceToNow } from "date-fns";
+
+function ConversationList() {
+  const { getConversationList, user: currentUser } = useAuth();
+  const conversations = getConversationList();
+  const pathname = usePathname();
+
+  return (
+    <Card className="h-full flex flex-col">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><Users /> Conversations</CardTitle>
+      </CardHeader>
+      <ScrollArea className="flex-1">
+        <div className="p-2 space-y-1">
+          {conversations.length === 0 ? (
+             <div className="text-center py-24 text-muted-foreground">
+                <MessageSquareDashed className="mx-auto h-12 w-12" />
+                <p className="font-bold mt-4 text-lg">No conversations yet.</p>
+                <p>Start a new chat from a user's profile.</p>
+            </div>
+          ) : (
+            conversations.map(({ user, lastMessage }) => {
+              if (!user) return null;
+              const isActive = pathname === `/messages/${user.username}`;
+              return (
+                <Link key={user.username} href={`/messages/${user.username}`} className="block">
+                  <div className={cn(
+                    "flex items-start gap-3 p-3 rounded-lg hover:bg-muted transition-colors cursor-pointer",
+                    isActive && "bg-muted"
+                  )}>
+                    <Avatar>
+                      <AvatarImage src={user.profilePictures?.[0]} data-ai-hint="profile picture" />
+                      <AvatarFallback>
+                        {user.username.charAt(0).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-grow overflow-hidden">
+                      <div className="flex justify-between items-center">
+                          <span className="font-medium truncate">{user.username}</span>
+                          <span className="text-xs text-muted-foreground flex-shrink-0">
+                              {formatDistanceToNow(new Date(lastMessage.createdAt), { addSuffix: true })}
+                          </span>
+                      </div>
+                      <p className="text-sm text-muted-foreground truncate">
+                        {lastMessage.sender === currentUser?.username && 'You: '}{lastMessage.text}
+                      </p>
+                    </div>
+                  </div>
+                </Link>
+              )
+            })
+          )}
+        </div>
+      </ScrollArea>
+    </Card>
+  );
+}
+
+
+export default function MessagesLayout({ children }: { children: React.ReactNode }) {
+    const pathname = usePathname();
+    const isRootMessages = pathname === '/messages';
+
+    return (
+        <div className="grid grid-cols-1 md:grid-cols-3 h-full md:h-[calc(100vh-6rem)] gap-4">
+           {/* On mobile, only show ConversationList if at /messages */}
+            <div className={cn("md:col-span-1", !isRootMessages && "hidden md:block")}>
+                <ConversationList />
+            </div>
+
+            {/* On mobile, only show the chat content if not at /messages */}
+            <div className={cn("md:col-span-2", isRootMessages && "hidden md:block")}>
+                {isRootMessages ? (
+                    <Card className="h-full hidden md:flex flex-col items-center justify-center text-center text-muted-foreground">
+                        <MessageSquareDashed className="h-16 w-16" />
+                        <CardHeader>
+                            <CardTitle>Select a conversation</CardTitle>
+                            <CardContent>
+                                <p>Choose a friend from the list to start chatting.</p>
+                            </CardContent>
+                        </CardHeader>
+                    </Card>
+                ) : (
+                   children
+                )}
+            </div>
+        </div>
+    );
+}
+
+    
