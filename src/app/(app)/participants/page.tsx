@@ -66,11 +66,11 @@ function DeleteUserAlert({ userToDelete, onDeleted }: { userToDelete: User, onDe
 }
 
 
-function ActiveParticipantsSection({ participants, onUserUpdate }: { participants: User[], onUserUpdate: () => void }) {
+function ActivePeopleSection({ participants, onUserUpdate }: { participants: User[], onUserUpdate: () => void }) {
     return (
         <div className="space-y-4">
             <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
-                <Users /> Active Participants
+                <Users /> All People
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 {participants.map((participant: User) => (
@@ -110,8 +110,8 @@ export default function ParticipantsPage() {
   
   return (
     <div className="space-y-8">
-      <h1 className="text-4xl font-headline font-bold">Participants</h1>
-      <ActiveParticipantsSection participants={userList} onUserUpdate={handleUserUpdate} />
+      <h1 className="text-4xl font-headline font-bold">People</h1>
+      <ActivePeopleSection participants={userList} onUserUpdate={handleUserUpdate} />
     </div>
   );
 }
