@@ -158,6 +158,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 imageUrls: seedPost?.imageUrls,
              };
         });
+        
+        const messagesWithMedia = savedState.messages.map((message: Message) => {
+            const seedMessage = seedData.messages.find(sm => sm.id === message.id);
+            return {
+                ...message,
+                imageUrl: seedMessage?.imageUrl,
+            }
+        });
 
         if (savedState.currentUser) {
           savedState.isAuthenticated = true;
@@ -166,7 +174,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           savedState.currentUser = currentUserWithMedia || null;
         }
 
-        dispatch({ type: 'INITIALIZE_STATE', payload: { ...savedState, users: usersWithMedia, posts: postsWithMedia } });
+        dispatch({ type: 'INITIALIZE_STATE', payload: { ...savedState, users: usersWithMedia, posts: postsWithMedia, messages: messagesWithMedia } });
       } else {
         dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
       }
@@ -185,6 +193,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           isLoading: undefined, // Don't persist loading state
           users: state.users.map(({ password, profilePictures, ...user }) => user), // Omit password and pictures
           posts: state.posts.map(({ imageUrls, ...post }) => post), // Omit media URLs
+          messages: state.messages.map(({ imageUrl, ...message }) => message), // Omit media URLs
         };
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
       } catch (error) {
@@ -321,13 +330,14 @@ export const useAuth = () => {
     return [...state.hotspots].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [state.hotspots]);
   
-  const addMessage = useCallback((receiver: string, text: string) => {
+  const addMessage = useCallback((receiver: string, content: { text?: string; imageUrl?: string }) => {
      if (!state.currentUser) return;
     const newMessage: Message = {
         id: Date.now().toString(),
         sender: state.currentUser.username,
         receiver,
-        text,
+        text: content.text,
+        imageUrl: content.imageUrl,
         createdAt: new Date().toISOString(),
     };
     dispatch({ type: 'ADD_MESSAGE', payload: { message: newMessage } });

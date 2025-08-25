@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Users, MessageSquareDashed, PlusCircle } from "lucide-react";
+import { Users, MessageSquareDashed, PlusCircle, Image as ImageIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
@@ -83,6 +83,10 @@ function ConversationList() {
             conversations.map(({ user, lastMessage }) => {
               if (!user) return null;
               const isActive = pathname === `/messages/${user.username}`;
+              const messageContent = lastMessage.imageUrl && !lastMessage.text 
+                ? <span className="flex items-center gap-1"><ImageIcon className="h-4 w-4" /> Photo</span>
+                : lastMessage.text;
+
               return (
                 <Link key={user.username} href={`/messages/${user.username}`} className="block">
                   <div className={cn(
@@ -103,7 +107,8 @@ function ConversationList() {
                           </span>
                       </div>
                       <div className="text-sm text-muted-foreground truncate">
-                        {lastMessage.sender === currentUser?.username && 'You: '}<LinkifiedText text={lastMessage.text} />
+                        {lastMessage.sender === currentUser?.username && 'You: '}
+                        {typeof messageContent === "string" ? <LinkifiedText text={messageContent} /> : messageContent}
                       </div>
                     </div>
                   </div>

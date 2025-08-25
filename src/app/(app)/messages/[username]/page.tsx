@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import type { Message, User } from '@/lib/types';
 import { notFound, useRouter } from 'next/navigation';
@@ -10,18 +10,22 @@ import { Input } from '@/components/ui/input';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card } from '@/components/ui/card';
-import { Send, ArrowLeft } from 'lucide-react';
+import { Send, ArrowLeft, Image as ImageIcon, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { LinkifiedText } from '@/components/linkified-text';
+import Image from 'next/image';
+import { Label } from '@/components/ui/label';
 
 export default function ConversationPage({ params }: { params: { username: string } }) {
   const { username } = params;
   const { user: currentUser, users, getMessages, addMessage, getUser } = useAuth();
   const [otherUser, setOtherUser] = useState<User | null | undefined>(undefined);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [newMessage, setNewMessage] = useState('');
+  const [newMessageText, setNewMessageText] = useState('');
+  const [imageUri, setImageUri] = useState<string | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -40,10 +44,23 @@ export default function ConversationPage({ params }: { params: { username: strin
   }, [messages]);
 
   const handleSendMessage = () => {
-    if (!newMessage.trim() || !currentUser || !otherUser) return;
-    addMessage(otherUser.username, newMessage);
+    if ((!newMessageText.trim() && !imageUri) || !currentUser || !otherUser) return;
+    addMessage(otherUser.username, { text: newMessageText, imageUrl: imageUri || undefined });
     setMessages(getMessages(otherUser.username)); // Refresh messages
-    setNewMessage('');
+    setNewMessageText('');
+    setImageUri(null);
+    if(fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            setImageUri(event.target?.result as string);
+        };
+        reader.readAsDataURL(file);
+    }
   };
 
   if (otherUser === undefined) return <div className="text-center">Loading...</div>;
@@ -72,10 +89,20 @@ export default function ConversationPage({ params }: { params: { username: strin
                       )}
                   >
                       <div className={cn(
-                          "rounded-lg px-4 py-2",
-                          msg.sender === currentUser?.username ? 'bg-primary text-primary-foreground' : 'bg-muted'
+                          "rounded-lg px-3 py-2",
+                           msg.sender === currentUser?.username ? 'bg-primary text-primary-foreground' : 'bg-muted'
                       )}>
-                          <p><LinkifiedText text={msg.text} /></p>
+                           {msg.imageUrl && (
+                                <Image
+                                    src={msg.imageUrl}
+                                    alt="Sent image"
+                                    width={300}
+                                    height={300}
+                                    className="rounded-md object-cover mb-2"
+                                    data-ai-hint="private message image"
+                                />
+                            )}
+                          {msg.text && <p className="whitespace-pre-wrap"><LinkifiedText text={msg.text} /></p>}
                           <p className="text-xs opacity-70 mt-1 text-right">
                               {format(new Date(msg.createdAt), 'p')}
                           </p>
@@ -84,18 +111,35 @@ export default function ConversationPage({ params }: { params: { username: strin
               ))}
           </div>
       </ScrollArea>
-      <div className="p-4 border-t">
+      <div className="p-4 border-t space-y-2">
+        {imageUri && (
+            <div className="relative w-fit">
+                <Image src={imageUri} alt="Preview" width={100} height={100} className="rounded-md" />
+                <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6" onClick={() => {setImageUri(null); if(fileInputRef.current) fileInputRef.current.value = "";}}>
+                    <X className="h-4 w-4" />
+                </Button>
+            </div>
+        )}
           <form
               onSubmit={(e) => { e.preventDefault(); handleSendMessage(); }}
               className="flex gap-2"
           >
+              <Label htmlFor="message-image-upload" className="flex items-center">
+                <Button variant="ghost" size="icon" asChild>
+                    <div className="cursor-pointer">
+                        <ImageIcon />
+                    </div>
+                </Button>
+              </Label>
+              <Input id="message-image-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} ref={fileInputRef} />
+
               <Input
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
+                  value={newMessageText}
+                  onChange={(e) => setNewMessageText(e.target.value)}
                   placeholder={`Message ${otherUser.username}`}
                   autoComplete="off"
               />
-              <Button type="submit" disabled={!newMessage.trim()}>
+              <Button type="submit" disabled={!newMessageText.trim() && !imageUri}>
                   Send <Send className="ml-2 h-4 w-4" />
               </Button>
           </form>

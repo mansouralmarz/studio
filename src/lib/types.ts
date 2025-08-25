@@ -30,6 +30,7 @@ export interface Message {
   id: string;
   sender: string;
   receiver: string;
-  text: string;
+  text?: string;
+  imageUrl?: string;
   createdAt: string;
 }
