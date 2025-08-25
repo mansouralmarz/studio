@@ -3,7 +3,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { FFmpeg } from '@ffmpeg/ffmpeg';
-import { toBlobURL } from '@ffmpeg/util';
+// No longer using toBlobURL as we will load from /public
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Loader2, Scissors, Rabbit } from 'lucide-react';
 
-const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
+const baseURL = '/@ffmpeg/core';
 
 export function VideoToGifEditor({
   videoFile,
@@ -42,9 +42,11 @@ export function VideoToGifEditor({
       ffmpegInstance.on('progress', ({ progress }) => {
         setProgress(Math.round(progress * 100));
       });
+      
+      // Load from the /public directory
       await ffmpegInstance.load({
-        coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
-        wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
+        coreURL: `${baseURL}/ffmpeg-core.js`,
+        wasmURL: `${baseURL}/ffmpeg-core.wasm`,
       });
       setFfmpeg(ffmpegInstance);
       setIsLoading(false);
@@ -60,7 +62,10 @@ export function VideoToGifEditor({
           setVideoSrc(url);
           videoRef.current.src = url;
           videoRef.current.onloadedmetadata = () => {
-              setTrimRange([0, videoRef.current!.duration]);
+              // Ensure duration is a valid number before setting state
+              if(videoRef.current && isFinite(videoRef.current.duration)) {
+                setTrimRange([0, videoRef.current!.duration]);
+              }
           };
           return () => URL.revokeObjectURL(url);
       }
@@ -130,6 +135,7 @@ export function VideoToGifEditor({
                         step={0.1}
                         value={[trimRange[0], trimRange[1]]}
                         onValueChange={(range) => setTrimRange(range)}
+                        disabled={!isFinite(videoDuration) || videoDuration === 0}
                     />
                     <div className="flex justify-between text-xs text-muted-foreground">
                         <span>{trimRange[0].toFixed(1)}s</span>
@@ -152,7 +158,7 @@ export function VideoToGifEditor({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleGenerateGif} disabled={isLoading || isProcessing}>
+          <Button onClick={handleGenerateGif} disabled={isLoading || isProcessing || !isFinite(videoDuration) || videoDuration === 0}>
             {isProcessing ? <Loader2 className="animate-spin" /> : "Generate GIF"}
           </Button>
         </DialogFooter>
