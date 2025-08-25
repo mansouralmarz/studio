@@ -168,23 +168,33 @@ export const useAuth = () => {
   const { state, dispatch } = context;
 
   const login = useCallback(async (username: string, password_input: string): Promise<{ success: boolean; status?: 'active' | 'pending'; message?: string; }> => {
-    const userInSeed = seedUsers.find(u => u.username === username && u.password === password_input);
-    const userInState = state.users.find(u => u.username === username);
     
-    // Check against seed data first for original users, then check against state for new users
-    const userToLogin = userInSeed || state.users.find(u => u.username === username && u.password === password_input);
+    let userToLogin: User | undefined;
 
+    // First, check the original seedUsers array, which always contains passwords
+    const userInSeed = seedUsers.find(u => u.username === username);
+    if (userInSeed) {
+        if (userInSeed.password === password_input) {
+            userToLogin = userInSeed;
+        }
+    } else {
+        // If not in seed, check users created during the session (which will have passwords in state)
+        userToLogin = state.users.find(u => u.username === username && u.password === password_input);
+    }
+    
     if (userToLogin) {
-      // We must use the user object from the current state to preserve status updates
-      const liveUserRecord = state.users.find(u => u.username === username) || userToLogin;
+      // We must use the user object from the current state to preserve status updates, roles etc.
+      const liveUserRecord = state.users.find(u => u.username === username);
 
-      if (liveUserRecord.status === 'pending') {
-        dispatch({ type: 'LOGIN_SUCCESS', payload: { user: liveUserRecord } });
-        return { success: true, status: 'pending' };
-      }
-      if (liveUserRecord.status === 'active') {
-        dispatch({ type: 'LOGIN_SUCCESS', payload: { user: liveUserRecord } });
-        return { success: true, status: 'active' };
+      if (liveUserRecord) {
+         if (liveUserRecord.status === 'pending') {
+            dispatch({ type: 'LOGIN_SUCCESS', payload: { user: liveUserRecord } });
+            return { success: true, status: 'pending' };
+         }
+         if (liveUserRecord.status === 'active') {
+            dispatch({ type: 'LOGIN_SUCCESS', payload: { user: liveUserRecord } });
+            return { success: true, status: 'active' };
+         }
       }
     }
     return { success: false, message: 'Invalid username or password.' };
@@ -363,6 +373,3 @@ export const useAuth = () => {
     tryReferralCode,
   };
 };
-
-    
-    
