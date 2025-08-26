@@ -478,5 +478,3 @@ export const useAuth = () => {
     getUnreadMessageCount,
   };
 };
-
-    
