@@ -259,7 +259,8 @@ export const useAuth = () => {
 
     const conversations: { [key: string]: Message } = {};
     state.messages.forEach(msg => {
-      const otherUser = msg.sender === state.currentUser!.username ? msg.receiver : msg.sender;
+      if (!state.currentUser) return;
+      const otherUser = msg.sender === state.currentUser.username ? msg.receiver : msg.sender;
       if (!conversations[otherUser] || new Date(msg.createdAt) > new Date(conversations[otherUser].createdAt)) {
         conversations[otherUser] = msg;
       }
@@ -267,13 +268,14 @@ export const useAuth = () => {
 
     return Object.values(conversations)
       .map(msg => {
-        const otherUser = state.users.find(u => u.username === (msg.sender === state.currentUser!.username ? msg.receiver : msg.sender));
+        if (!state.currentUser) return null;
+        const otherUser = state.users.find(u => u.username === (msg.sender === state.currentUser.username ? msg.receiver : msg.sender));
         return {
           user: otherUser,
           lastMessage: msg
         };
       })
-      .filter(item => item.user)
+      .filter((item): item is { user: User, lastMessage: Message } => item !== null && item.user !== undefined)
       .sort((a, b) => new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime());
   }, [state.currentUser, state.messages, state.users]);
 
@@ -476,3 +478,5 @@ export const useAuth = () => {
     getUnreadMessageCount,
   };
 };
+
+    
