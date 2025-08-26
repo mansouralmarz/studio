@@ -14,18 +14,62 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { formatDistanceToNow } from 'date-fns';
-import { MapPin, PlusCircle, Navigation } from 'lucide-react';
+import { MapPin, PlusCircle, Check, Users } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { LinkifiedText } from '@/components/linkified-text';
 import Link from 'next/link';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+
 
 const hotspotSchema = z.object({
   location: z.string().min(1, 'Location is required'),
   description: z.string().min(1, 'Description is required'),
 });
 
+function AttendeeAvatars({ usernames }: { usernames: string[] }) {
+    const { getUser } = useAuth();
+    if (!usernames || usernames.length === 0) return null;
+
+    return (
+        <div className="flex items-center gap-2">
+            <Users className="h-5 w-5 text-muted-foreground" />
+            <div className="flex -space-x-2 overflow-hidden">
+                 <TooltipProvider>
+                    {usernames.map(username => {
+                        const user = getUser(username);
+                        if (!user) return null;
+                        return (
+                            <Tooltip key={username}>
+                                <TooltipTrigger asChild>
+                                    <Link href={`/profile/${username}`}>
+                                        <Avatar className="h-7 w-7 border-2 border-background">
+                                            <AvatarImage src={user.profilePictures?.[0]} data-ai-hint="profile picture" />
+                                            <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+                                        </Avatar>
+                                    </Link>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{username}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )
+                    })}
+                </TooltipProvider>
+            </div>
+             <span className="text-sm text-muted-foreground">
+                {usernames.length} {usernames.length === 1 ? 'person' : 'people'} going
+            </span>
+        </div>
+    )
+}
+
 export default function HotspotPage() {
-  const { user, users, getHotspots, addHotspot } = useAuth();
+  const { user, users, getHotspots, addHotspot, attendHotspot } = useAuth();
   const [hotspots, setHotspots] = useState<Hotspot[]>([]);
   const { toast } = useToast();
 
@@ -46,6 +90,13 @@ export default function HotspotPage() {
     toast({ title: "Hotspot created!", description: "Your plans have been shared." });
   };
   
+  const handleAttend = (hotspotId: string) => {
+    if (!user) return;
+    attendHotspot(hotspotId);
+    setHotspots(getHotspots()); // Re-fetch to update UI
+    toast({ title: "You're going!", description: "Others will see you're attending." });
+  }
+
   const getUserAvatar = (username: string) => {
     const hotspotAuthor = users.find(u => u.username === username);
     return hotspotAuthor?.profilePictures?.[0] ?? "";
@@ -100,36 +151,42 @@ export default function HotspotPage() {
 
       <div className="md:col-span-2 space-y-6">
         {hotspots.length > 0 ? (
-          hotspots.map((hotspot) => (
-            <Card key={hotspot.id} className="flex flex-col">
-              <div className="flex gap-4 p-4">
-                <Avatar className="mt-1">
-                    <AvatarImage src={getUserAvatar(hotspot.author)} data-ai-hint="profile picture" />
-                    <AvatarFallback>{hotspot.author.charAt(0).toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                <div className="flex-grow">
-                  <CardHeader className="p-0 mb-2">
-                      <CardTitle className="text-lg flex items-center gap-2"><MapPin className="h-5 w-5 text-primary" />{hotspot.location}</CardTitle>
-                      <p className="text-sm text-muted-foreground">
-                          Shared by <span className="font-medium text-foreground">{hotspot.author}</span>
-                          {' '}&bull;{' '}
-                          {formatDistanceToNow(new Date(hotspot.createdAt), { addSuffix: true })}
-                      </p>
-                  </CardHeader>
-                  <CardContent className="p-0">
-                    <p className="text-muted-foreground"><LinkifiedText text={hotspot.description} /></p>
-                  </CardContent>
-                </div>
-              </div>
-               <CardFooter className="p-4 pt-0 mt-2">
-                    <Button asChild className="ml-auto">
-                        <Link href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(hotspot.location)}`} target="_blank">
-                           <Navigation className="mr-2 h-4 w-4" /> Heading there
-                        </Link>
-                    </Button>
-                </CardFooter>
-            </Card>
-          ))
+          hotspots.map((hotspot) => {
+            const hasJoined = user ? hotspot.attendees?.includes(user.username) : false;
+            return (
+                <Card key={hotspot.id} className="flex flex-col">
+                    <div className="flex gap-4 p-4">
+                        <Avatar className="mt-1">
+                            <AvatarImage src={getUserAvatar(hotspot.author)} data-ai-hint="profile picture" />
+                            <AvatarFallback>{hotspot.author.charAt(0).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-grow">
+                        <CardHeader className="p-0 mb-2">
+                            <CardTitle className="text-lg flex items-center gap-2"><MapPin className="h-5 w-5 text-primary" />{hotspot.location}</CardTitle>
+                            <p className="text-sm text-muted-foreground">
+                                Shared by <span className="font-medium text-foreground">{hotspot.author}</span>
+                                {' '}&bull;{' '}
+                                {formatDistanceToNow(new Date(hotspot.createdAt), { addSuffix: true })}
+                            </p>
+                        </CardHeader>
+                        <CardContent className="p-0">
+                            <p className="text-muted-foreground"><LinkifiedText text={hotspot.description} /></p>
+                        </CardContent>
+                        </div>
+                    </div>
+                    <CardFooter className="p-4 pt-2 flex justify-between items-center">
+                        <AttendeeAvatars usernames={hotspot.attendees || []} />
+                         <Button onClick={() => handleAttend(hotspot.id)} disabled={hasJoined || !user} className="ml-auto">
+                            {hasJoined ? (
+                                <>
+                                 <Check className="mr-2 h-4 w-4" /> You're going
+                                </>
+                            ) : "Join"}
+                        </Button>
+                    </CardFooter>
+                </Card>
+            )
+          })
         ) : (
           <div className="text-center py-24 text-muted-foreground border-2 border-dashed rounded-lg">
             <MapPin className="mx-auto h-12 w-12" />

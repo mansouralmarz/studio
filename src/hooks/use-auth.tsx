@@ -30,6 +30,7 @@ type Action =
   | { type: 'DELETE_POST'; payload: { postId: string } }
   | { type: 'LIKE_POST'; payload: { postId: string; username: string } }
   | { type: 'ADD_HOTSPOT'; payload: { hotspot: Hotspot } }
+  | { type: 'ATTEND_HOTSPOT'; payload: { hotspotId: string, username: string } }
   | { type: 'ADD_MESSAGE'; payload: { message: Message } }
   | { type: 'DELETE_CONVERSATION'; payload: { currentUsername: string; otherUsername: string } };
 
@@ -103,6 +104,19 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
         };
     case 'ADD_HOTSPOT':
       return { ...state, hotspots: [action.payload.hotspot, ...state.hotspots] };
+    case 'ATTEND_HOTSPOT':
+        return {
+            ...state,
+            hotspots: state.hotspots.map(h => {
+                if (h.id === action.payload.hotspotId) {
+                    const attendees = h.attendees || [];
+                    if (!attendees.includes(action.payload.username)) {
+                        return { ...h, attendees: [...attendees, action.payload.username] };
+                    }
+                }
+                return h;
+            })
+        };
     case 'ADD_MESSAGE':
       return { ...state, messages: [...state.messages, action.payload.message] };
     case 'DELETE_CONVERSATION':
@@ -365,6 +379,7 @@ export const useAuth = () => {
       location,
       description,
       createdAt: new Date().toISOString(),
+      attendees: [],
     };
     dispatch({ type: 'ADD_HOTSPOT', payload: { hotspot: newHotspot } });
   }, [state.currentUser, dispatch]);
@@ -372,6 +387,11 @@ export const useAuth = () => {
   const getHotspots = useCallback((): Hotspot[] => {
     return [...state.hotspots].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [state.hotspots]);
+
+  const attendHotspot = useCallback((hotspotId: string) => {
+    if (!state.currentUser) return;
+    dispatch({ type: 'ATTEND_HOTSPOT', payload: { hotspotId, username: state.currentUser.username } });
+  }, [state.currentUser, dispatch]);
   
   const addMessage = useCallback((receiver: string, content: { text?: string; imageUrl?: string }) => {
      if (!state.currentUser) return;
@@ -425,6 +445,7 @@ export const useAuth = () => {
     getReplies,
     addHotspot,
     getHotspots,
+    attendHotspot,
     addMessage,
     getMessages,
     conversationList,

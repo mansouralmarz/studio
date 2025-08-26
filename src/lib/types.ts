@@ -24,6 +24,7 @@ export interface Hotspot {
   location: string;
   description: string;
   createdAt: string;
+  attendees?: string[];
 }
 
 export interface Message {

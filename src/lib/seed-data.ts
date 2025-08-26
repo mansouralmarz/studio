@@ -101,14 +101,16 @@ export const seedHotspots: Hotspot[] = [
     author: 'luna',
     location: 'The Velvet Note Jazz Club',
     description: 'Catching a late show tonight around 10 PM. Anyone else a fan of experimental jazz?',
-    createdAt: new Date(now.getTime() - 1 * 60 * 60 * 1000).toISOString()
+    createdAt: new Date(now.getTime() - 1 * 60 * 60 * 1000).toISOString(),
+    attendees: ['aurora']
   },
   {
     id: 'h2',
     author: 'aurora',
     location: 'Midnight Diner',
     description: 'Grabbing some coffee and sketching for a bit. Probably be here until 2 AM.',
-    createdAt: new Date(now.getTime() - 3 * 60 * 60 * 1000).toISOString()
+    createdAt: new Date(now.getTime() - 3 * 60 * 60 * 1000).toISOString(),
+    attendees: []
   }
 ];
 
