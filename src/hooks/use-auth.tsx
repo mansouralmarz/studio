@@ -299,7 +299,7 @@ export const useAuth = () => {
     }
 
     return { success: false, message: 'Invalid username or password.' };
-  }, [state.users, dispatch]);
+  }, [state.users]);
 
   const signup = useCallback(async (username: string, password_input: string): Promise<{ success: boolean; message?: string }> => {
     if (state.users.find(u => u.username === username)) {
@@ -317,20 +317,20 @@ export const useAuth = () => {
     
     dispatch({ type: 'SIGNUP_SUCCESS', payload: { user: newUser } });
     return { success: true };
-  }, [state.users, dispatch]);
+  }, [state.users]);
 
 
   const logout = useCallback(() => {
     dispatch({ type: 'LOGOUT' });
-  }, [dispatch]);
+  }, []);
 
   const updateUser = useCallback((updatedUser: User) => {
     dispatch({ type: 'UPDATE_USER', payload: { updatedUser } });
-  }, [dispatch]);
+  }, []);
   
   const deleteUser = useCallback((username: string) => {
     dispatch({ type: 'DELETE_USER', payload: { username } });
-  }, [dispatch]);
+  }, []);
   
   const getUser = useCallback((username: string): User | null => {
     return state.users.find(u => u.username === username) || null;
@@ -348,20 +348,20 @@ export const useAuth = () => {
       likes: []
     };
     dispatch({ type: 'ADD_POST', payload: { post: newPost } });
-  }, [state.currentUser, dispatch]);
+  }, [state.currentUser]);
   
   const updatePost = useCallback((updatedPost: Post) => {
     dispatch({ type: 'UPDATE_POST', payload: { updatedPost } });
-  }, [dispatch]);
+  }, []);
 
   const deletePost = useCallback((postId: string) => {
     dispatch({ type: 'DELETE_POST', payload: { postId } });
-  }, [dispatch]);
+  }, []);
 
   const likePost = useCallback((postId: string) => {
     if (!state.currentUser) return;
     dispatch({ type: 'LIKE_POST', payload: { postId, username: state.currentUser.username } });
-  }, [dispatch, state.currentUser]);
+  }, [state.currentUser]);
 
 
   const getPosts = useCallback((): Post[] => {
@@ -392,7 +392,7 @@ export const useAuth = () => {
       attendees: [],
     };
     dispatch({ type: 'ADD_HOTSPOT', payload: { hotspot: newHotspot } });
-  }, [state.currentUser, dispatch]);
+  }, [state.currentUser]);
   
   const getHotspots = useCallback((): Hotspot[] => {
     return [...state.hotspots].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -401,7 +401,7 @@ export const useAuth = () => {
   const toggleHotspotAttendance = useCallback((hotspotId: string) => {
     if (!state.currentUser) return;
     dispatch({ type: 'TOGGLE_HOTSPOT_ATTENDANCE', payload: { hotspotId, username: state.currentUser.username } });
-  }, [state.currentUser, dispatch]);
+  }, [state.currentUser]);
   
   const addMessage = useCallback((receiver: string, content: { text?: string; imageUrl?: string }) => {
      if (!state.currentUser) return;
@@ -415,7 +415,7 @@ export const useAuth = () => {
         read: false,
     };
     dispatch({ type: 'ADD_MESSAGE', payload: { message: newMessage } });
-  }, [state.currentUser, dispatch]);
+  }, [state.currentUser]);
 
   const getMessages = useCallback((otherUsername: string): Message[] => {
     if (!state.currentUser) return [];
@@ -428,12 +428,12 @@ export const useAuth = () => {
   const deleteConversation = useCallback((otherUsername: string) => {
     if (!state.currentUser) return;
     dispatch({ type: 'DELETE_CONVERSATION', payload: { currentUsername: state.currentUser.username, otherUsername } });
-  }, [dispatch, state.currentUser]);
+  }, [state.currentUser]);
 
   const markConversationAsRead = useCallback((otherUsername: string) => {
     if (!state.currentUser) return;
     dispatch({ type: 'MARK_CONVERSATION_AS_READ', payload: { otherUsername } });
-  }, [dispatch, state.currentUser]);
+  }, [state.currentUser]);
 
   const getUnreadMessageCount = useCallback((): number => {
     if (!state.currentUser) return 0;
@@ -478,5 +478,7 @@ export const useAuth = () => {
     getUnreadMessageCount,
   };
 };
+
+    
 
     
