@@ -110,7 +110,7 @@ function ActivePeopleSection({ participants, onUserUpdate }: { participants: Use
     );
 }
 
-export default function ParticipantsPage() {
+export default function PeoplePage() {
   const { users } = useAuth();
 
   const handleUserUpdate = () => {
