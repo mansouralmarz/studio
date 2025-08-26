@@ -110,7 +110,7 @@ export default function ConversationPage() {
   if (otherUser === null) return notFound();
 
   return (
-    <Card className="h-full flex flex-col">
+    <Card className="h-[calc(100vh-8rem)] md:h-full flex flex-col">
       <div className="p-4 border-b flex items-center gap-4">
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => router.push('/messages')}>
               <ArrowLeft />
