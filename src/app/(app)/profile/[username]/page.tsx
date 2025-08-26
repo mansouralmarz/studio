@@ -4,7 +4,7 @@
 import { useEffect, useState, ChangeEvent } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { User } from "@/lib/types";
-import { notFound, useParams } from "next/navigation";
+import { notFound, useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogT
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Settings, MessageCircle, User as UserIcon, X, Plus } from "lucide-react";
+import { Settings, MessageCircle, User as UserIcon, X, Plus, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 
@@ -109,6 +109,7 @@ function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedU
 
 export default function ProfilePage() {
   const params = useParams();
+  const router = useRouter();
   const username = typeof params.username === 'string' ? params.username : '';
   const { user: currentUser, getUser, users } = useAuth();
   const [profileUser, setProfileUser] = useState<User | null | undefined>(undefined);
@@ -139,7 +140,10 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
-        <Card>
+        <Card className="relative">
+             <Button variant="ghost" size="icon" className="absolute top-4 left-4 z-10 bg-background/50 hover:bg-background/80" onClick={() => router.back()}>
+                <ArrowLeft />
+            </Button>
             <CardContent className="p-6">
                 <div className="flex flex-col items-center gap-6">
                     {mainPicture ? (
