@@ -1,3 +1,4 @@
+
 import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/toaster";
 import { ClientLayout } from "@/components/client-layout";
@@ -6,6 +7,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Flare",
   description: "An exclusive social space.",
+  icons: {
+    icon: '/favicon.ico',
+  },
 };
 
 export default function RootLayout({
