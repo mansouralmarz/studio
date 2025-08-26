@@ -69,7 +69,7 @@ function AttendeeAvatars({ usernames }: { usernames: string[] }) {
 }
 
 export default function HotspotPage() {
-  const { user, users, getHotspots, addHotspot, attendHotspot } = useAuth();
+  const { user, users, getHotspots, addHotspot, toggleHotspotAttendance } = useAuth();
   const [hotspots, setHotspots] = useState<Hotspot[]>([]);
   const { toast } = useToast();
 
@@ -92,9 +92,17 @@ export default function HotspotPage() {
   
   const handleAttend = (hotspotId: string) => {
     if (!user) return;
-    attendHotspot(hotspotId);
+    const hotspot = hotspots.find(h => h.id === hotspotId);
+    const isAttending = hotspot?.attendees?.includes(user.username);
+
+    toggleHotspotAttendance(hotspotId);
     setHotspots(getHotspots()); // Re-fetch to update UI
-    toast({ title: "You're going!", description: "Others will see you're attending." });
+    
+    if (isAttending) {
+        toast({ title: "You left the hotspot.", description: "You are no longer marked as attending." });
+    } else {
+        toast({ title: "You're going!", description: "Others will see you're attending." });
+    }
   }
 
   const getUserAvatar = (username: string) => {
@@ -176,7 +184,7 @@ export default function HotspotPage() {
                     </div>
                     <CardFooter className="p-4 pt-2 flex justify-between items-center">
                         <AttendeeAvatars usernames={hotspot.attendees || []} />
-                         <Button onClick={() => handleAttend(hotspot.id)} disabled={hasJoined || !user} className="ml-auto">
+                         <Button onClick={() => handleAttend(hotspot.id)} disabled={!user} className="ml-auto" variant={hasJoined ? "outline" : "default"}>
                             {hasJoined ? (
                                 <>
                                  <Check className="mr-2 h-4 w-4" /> You're going
