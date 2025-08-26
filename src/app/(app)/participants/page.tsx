@@ -45,7 +45,7 @@ function DeleteUserAlert({ userToDelete, onDeleted }: { userToDelete: User, onDe
     return (
         <AlertDialog>
             <AlertDialogTrigger asChild>
-                <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-7 w-7 z-10">
+                <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-7 w-7 z-10 opacity-80 hover:opacity-100">
                     <Trash2 className="h-4 w-4" />
                 </Button>
             </AlertDialogTrigger>
@@ -68,6 +68,8 @@ function DeleteUserAlert({ userToDelete, onDeleted }: { userToDelete: User, onDe
 
 
 function ActivePeopleSection({ participants, onUserUpdate }: { participants: User[], onUserUpdate: () => void }) {
+    const { user: currentUser } = useAuth();
+    
     return (
         <div className="space-y-4">
             <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
@@ -75,15 +77,14 @@ function ActivePeopleSection({ participants, onUserUpdate }: { participants: Use
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 {participants.map((participant: User) => (
-                <Card key={participant.username} className="relative group overflow-hidden rounded-lg hover:border-primary transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg">
-                    <Link href={`/profile/${participant.username}`} className="block h-full">
-                        <div className="absolute inset-0">
-                            {participant.profilePictures?.[0] ? (
+                    <Card key={participant.username} className="relative group overflow-hidden rounded-lg aspect-[3/4] hover:border-primary transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg">
+                        <Link href={`/profile/${participant.username}`} className="block h-full">
+                             {participant.profilePictures?.[0] ? (
                                 <Image 
                                     src={participant.profilePictures[0]} 
                                     alt={participant.username}
                                     fill
-                                    className="object-cover"
+                                    className="object-cover transition-transform duration-300 group-hover:scale-105"
                                     data-ai-hint="profile portrait"
                                 />
                             ) : (
@@ -91,19 +92,20 @@ function ActivePeopleSection({ participants, onUserUpdate }: { participants: Use
                                     <UserIcon className="w-1/2 h-1/2 text-muted-foreground" />
                                 </div>
                             )}
-                        </div>
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                        <CardContent className="p-4 flex flex-col justify-end h-full relative text-white">
-                            <div className="space-y-1">
-                                <h3 className="font-bold text-lg font-headline drop-shadow-md">{participant.username}</h3>
-                                {participant.bio && (
-                                    <p className="text-sm text-white/80 line-clamp-2 drop-shadow-sm">{participant.bio}</p>
-                                )}
-                            </div>
-                        </CardContent>
-                    </Link>
-                    <DeleteUserAlert userToDelete={participant} onDeleted={onUserUpdate} />
-                </Card>
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
+                            <CardContent className="p-4 flex flex-col justify-end h-full relative text-white">
+                                <div className="space-y-1">
+                                    <h3 className="font-bold text-lg font-headline drop-shadow-md">{participant.username}</h3>
+                                    {participant.bio && (
+                                        <p className="text-sm text-white/80 line-clamp-2 drop-shadow-sm">{participant.bio}</p>
+                                    )}
+                                </div>
+                            </CardContent>
+                        </Link>
+                        {currentUser?.role === 'admin' && currentUser?.username !== participant.username && (
+                            <DeleteUserAlert userToDelete={participant} onDeleted={onUserUpdate} />
+                        )}
+                    </Card>
                 ))}
             </div>
         </div>
@@ -115,7 +117,10 @@ export default function ParticipantsPage() {
   const [userList, setUserList] = useState(users);
 
   const handleUserUpdate = () => {
-    setUserList([...users]); 
+    // This is a bit of a hack to force a re-render.
+    // In a real app with a proper state management library or fetching strategy,
+    // this would be handled more elegantly.
+    setUserList(JSON.parse(JSON.stringify(users))); 
   }
   
   return (
