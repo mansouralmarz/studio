@@ -14,7 +14,7 @@ const rules = [
     },
     {
         icon: Ban,
-        title: "No Spam or Self-Promotion",
+        title: "Do not post shit that will take this down.",
         description: "Self-promotion, spam, and irrelevant links are not allowed. This is a space for connection, not advertising."
     },
     {
