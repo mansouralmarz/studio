@@ -34,4 +34,5 @@ export interface Message {
   text?: string;
   imageUrl?: string;
   createdAt: string;
+  read?: boolean;
 }

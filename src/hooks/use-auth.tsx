@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { createContext, useContext, useReducer, useEffect, ReactNode, useCallback, useState } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, ReactNode, useCallback, useMemo } from 'react';
 import type { User, Post, Hotspot, Message } from '@/lib/types';
 import { seedData, seedUsers } from '@/lib/seed-data';
 
@@ -32,6 +32,7 @@ type Action =
   | { type: 'ADD_HOTSPOT'; payload: { hotspot: Hotspot } }
   | { type: 'TOGGLE_HOTSPOT_ATTENDANCE'; payload: { hotspotId: string, username: string } }
   | { type: 'ADD_MESSAGE'; payload: { message: Message } }
+  | { type: 'MARK_CONVERSATION_AS_READ'; payload: { otherUsername: string } }
   | { type: 'DELETE_CONVERSATION'; payload: { currentUsername: string; otherUsername: string } };
 
 // 2. Reducer function
@@ -122,13 +123,24 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
         };
     case 'ADD_MESSAGE':
       return { ...state, messages: [...state.messages, action.payload.message] };
+    case 'MARK_CONVERSATION_AS_READ':
+        const currentUsername = state.currentUser?.username;
+        if (!currentUsername) return state;
+        return {
+            ...state,
+            messages: state.messages.map(msg => 
+                (msg.receiver === currentUsername && msg.sender === action.payload.otherUsername && !msg.read)
+                ? { ...msg, read: true }
+                : msg
+            )
+        };
     case 'DELETE_CONVERSATION':
-        const { currentUsername, otherUsername } = action.payload;
+        const { currentUsername: deleteUser, otherUsername } = action.payload;
         return {
             ...state,
             messages: state.messages.filter(msg => 
-                !((msg.sender === currentUsername && msg.receiver === otherUsername) || 
-                  (msg.sender === otherUsername && msg.receiver === currentUsername))
+                !((msg.sender === deleteUser && msg.receiver === otherUsername) || 
+                  (msg.sender === otherUsername && msg.receiver === deleteUser))
             )
         };
     default:
@@ -239,14 +251,10 @@ export const useAuth = () => {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   const { state, dispatch } = context;
-  
-  // Create a separate state for the conversation list to avoid re-rendering the entire app
-  const [conversationList, setConversationList] = useState<any[]>([]);
 
-  useEffect(() => {
+  const conversationList = useMemo(() => {
     if (!state.currentUser) {
-      setConversationList([]);
-      return;
+      return [];
     };
 
     const conversations: { [key: string]: Message } = {};
@@ -257,7 +265,7 @@ export const useAuth = () => {
       }
     });
 
-    const newConversationList = Object.values(conversations)
+    return Object.values(conversations)
       .map(msg => {
         const otherUser = state.users.find(u => u.username === (msg.sender === state.currentUser!.username ? msg.receiver : msg.sender));
         return {
@@ -267,9 +275,6 @@ export const useAuth = () => {
       })
       .filter(item => item.user)
       .sort((a, b) => new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime());
-    
-    setConversationList(newConversationList);
-
   }, [state.currentUser, state.messages, state.users]);
 
 
@@ -405,6 +410,7 @@ export const useAuth = () => {
         text: content.text,
         imageUrl: content.imageUrl,
         createdAt: new Date().toISOString(),
+        read: false,
     };
     dispatch({ type: 'ADD_MESSAGE', payload: { message: newMessage } });
   }, [state.currentUser, dispatch]);
@@ -421,6 +427,18 @@ export const useAuth = () => {
     if (!state.currentUser) return;
     dispatch({ type: 'DELETE_CONVERSATION', payload: { currentUsername: state.currentUser.username, otherUsername } });
   }, [dispatch, state.currentUser]);
+
+  const markConversationAsRead = useCallback((otherUsername: string) => {
+    if (!state.currentUser) return;
+    dispatch({ type: 'MARK_CONVERSATION_AS_READ', payload: { otherUsername } });
+  }, [dispatch, state.currentUser]);
+
+  const getUnreadMessageCount = useCallback((): number => {
+    if (!state.currentUser) return 0;
+    return state.messages.filter(msg => 
+        msg.receiver === state.currentUser!.username && !msg.read
+    ).length;
+  }, [state.currentUser, state.messages]);
 
   const canModerate = useCallback((authorUsername: string): boolean => {
     if (!state.currentUser) return false;
@@ -454,5 +472,7 @@ export const useAuth = () => {
     conversationList,
     deleteConversation,
     canModerate,
+    markConversationAsRead,
+    getUnreadMessageCount,
   };
 };

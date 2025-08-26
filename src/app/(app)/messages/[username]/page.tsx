@@ -56,7 +56,7 @@ function DeleteConversationAlert({ username, onDeleted }: { username: string, on
 export default function ConversationPage() {
   const params = useParams();
   const username = typeof params.username === 'string' ? params.username : '';
-  const { user: currentUser, users, getMessages, addMessage, getUser } = useAuth();
+  const { user: currentUser, users, getMessages, addMessage, getUser, markConversationAsRead } = useAuth();
   const [otherUser, setOtherUser] = useState<User | null | undefined>(undefined);
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessageText, setNewMessageText] = useState('');
@@ -71,9 +71,10 @@ export default function ConversationPage() {
         setOtherUser(user);
         if (currentUser && user) {
         setMessages(getMessages(user.username));
+        markConversationAsRead(user.username);
         }
     }
-  }, [username, users, currentUser, getMessages, getUser]);
+  }, [username, users, currentUser, getMessages, getUser, markConversationAsRead]);
 
   useEffect(() => {
     // Scroll to bottom
