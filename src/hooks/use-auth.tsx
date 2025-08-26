@@ -269,7 +269,7 @@ export const useAuth = () => {
     return Object.values(conversations)
       .map(msg => {
         if (!state.currentUser) return null;
-        const otherUser = state.users.find(u => u.username === (msg.sender === state.currentUser.username ? msg.receiver : msg.sender));
+        const otherUser = state.users.find(u => u.username === (msg.sender === state.currentUser!.username ? msg.receiver : msg.sender));
         return {
           user: otherUser,
           lastMessage: msg
@@ -479,5 +479,4 @@ export const useAuth = () => {
   };
 };
 
-    
     
