@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Trash2, Users } from "lucide-react";
+import { Trash2, Users, User as UserIcon } from "lucide-react";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
+import Image from "next/image";
 
 
 function DeleteUserAlert({ userToDelete, onDeleted }: { userToDelete: User, onDeleted: () => void }) {
@@ -44,7 +45,7 @@ function DeleteUserAlert({ userToDelete, onDeleted }: { userToDelete: User, onDe
     return (
         <AlertDialog>
             <AlertDialogTrigger asChild>
-                <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-7 w-7">
+                <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-7 w-7 z-10">
                     <Trash2 className="h-4 w-4" />
                 </Button>
             </AlertDialogTrigger>
@@ -74,21 +75,30 @@ function ActivePeopleSection({ participants, onUserUpdate }: { participants: Use
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 {participants.map((participant: User) => (
-                <Card key={participant.username} className="relative group hover:border-primary transition-colors duration-300 transform hover:-translate-y-1 hover:shadow-lg">
-                    <Link href={`/profile/${participant.username}`} >
-                        <CardContent className="p-6 flex flex-col items-center text-center gap-4">
-                            <Avatar className="h-24 w-24 border-2 border-primary">
-                            <AvatarImage src={participant.profilePictures?.[0]} alt={participant.username} data-ai-hint="profile portrait" />
-                            <AvatarFallback className="text-4xl">
-                                {participant.username.charAt(0).toUpperCase()}
-                            </AvatarFallback>
-                            </Avatar>
-                            <div className="space-y-1">
-                            <h3 className="font-bold text-lg font-headline">{participant.username}</h3>
-                            {participant.role === 'admin' && <p className="text-xs text-primary font-bold">(Admin)</p>}
-                            {participant.bio && (
-                                <p className="text-sm text-muted-foreground line-clamp-2">{participant.bio}</p>
+                <Card key={participant.username} className="relative group overflow-hidden rounded-lg hover:border-primary transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg">
+                    <Link href={`/profile/${participant.username}`} className="block h-full">
+                        <div className="absolute inset-0">
+                            {participant.profilePictures?.[0] ? (
+                                <Image 
+                                    src={participant.profilePictures[0]} 
+                                    alt={participant.username}
+                                    fill
+                                    className="object-cover"
+                                    data-ai-hint="profile portrait"
+                                />
+                            ) : (
+                                <div className="w-full h-full bg-muted flex items-center justify-center">
+                                    <UserIcon className="w-1/2 h-1/2 text-muted-foreground" />
+                                </div>
                             )}
+                        </div>
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+                        <CardContent className="p-4 flex flex-col justify-end h-full relative text-white">
+                            <div className="space-y-1">
+                                <h3 className="font-bold text-lg font-headline drop-shadow-md">{participant.username}</h3>
+                                {participant.bio && (
+                                    <p className="text-sm text-white/80 line-clamp-2 drop-shadow-sm">{participant.bio}</p>
+                                )}
                             </div>
                         </CardContent>
                     </Link>
