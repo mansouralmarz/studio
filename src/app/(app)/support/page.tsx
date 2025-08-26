@@ -15,11 +15,11 @@ const rules = [
     {
         icon: Ban,
         title: "Do not post shit that will take this down.",
-        description: "Self-promotion, spam, and irrelevant links are not allowed. This is a space for connection, not advertising."
+        description: "This platform is under constant moderation. Do not post anything that could jeopardize it. Do not post explicit content. Be smart."
     },
     {
         icon: ShieldCheck,
-        title: "Protect Your Privacy",
+        title: "Do not trust everyone.",
         description: "Do not share personally identifiable information. Be mindful of what you post in public spaces."
     }
 ]
