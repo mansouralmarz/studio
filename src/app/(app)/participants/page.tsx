@@ -4,7 +4,6 @@
 import { useAuth } from "@/hooks/use-auth";
 import type { User } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Trash2, Users, User as UserIcon } from "lucide-react";
@@ -20,7 +19,6 @@ import {
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
 import Image from "next/image";
 
 
@@ -114,19 +112,16 @@ function ActivePeopleSection({ participants, onUserUpdate }: { participants: Use
 
 export default function ParticipantsPage() {
   const { users } = useAuth();
-  const [userList, setUserList] = useState(users);
 
   const handleUserUpdate = () => {
-    // This is a bit of a hack to force a re-render.
-    // In a real app with a proper state management library or fetching strategy,
-    // this would be handled more elegantly.
-    setUserList(JSON.parse(JSON.stringify(users))); 
-  }
+    // The useAuth hook handles state updates, so we don't need to do anything here.
+    // The component will re-render automatically when the user list changes.
+  };
   
   return (
     <div className="space-y-8">
       <h1 className="text-4xl font-headline font-bold">People</h1>
-      <ActivePeopleSection participants={userList} onUserUpdate={handleUserUpdate} />
+      <ActivePeopleSection participants={users} onUserUpdate={handleUserUpdate} />
     </div>
   );
 }
