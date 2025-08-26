@@ -1,22 +1,61 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { LifeBuoy, MessageSquare } from "lucide-react";
+import { LifeBuoy, MessageSquare, ShieldCheck, Handshake, Ban } from "lucide-react";
 import Link from "next/link";
 
 const ADMIN_USERNAME = "Donotfuckingtrashthis";
 
+const rules = [
+    {
+        icon: Handshake,
+        title: "Be Respectful",
+        description: "Treat everyone with respect. Absolutely no harassment, witch hunting, sexism, racism, or hate speech will be tolerated."
+    },
+    {
+        icon: Ban,
+        title: "No Spam or Self-Promotion",
+        description: "Self-promotion, spam, and irrelevant links are not allowed. This is a space for connection, not advertising."
+    },
+    {
+        icon: ShieldCheck,
+        title: "Protect Your Privacy",
+        description: "Do not share personally identifiable information. Be mindful of what you post in public spaces."
+    }
+]
+
 export default function SupportPage() {
   return (
-    <div className="max-w-3xl mx-auto">
-        <Card>
+    <div className="max-w-4xl mx-auto space-y-8">
+        <div className="text-center">
+            <h1 className="text-4xl font-headline font-bold">Community Guidelines</h1>
+            <p className="text-muted-foreground">Help us keep Flare a safe and welcoming space for everyone.</p>
+        </div>
+        
+        <div className="grid md:grid-cols-3 gap-6">
+            {rules.map((rule) => (
+                 <Card key={rule.title}>
+                    <CardHeader className="items-center text-center">
+                         <div className="p-3 rounded-full bg-primary/10 w-fit">
+                            <rule.icon className="h-8 w-8 text-primary" />
+                        </div>
+                        <CardTitle>{rule.title}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="text-center">
+                        <p className="text-muted-foreground">{rule.description}</p>
+                    </CardContent>
+                </Card>
+            ))}
+        </div>
+
+        <Card className="!mt-12">
             <CardHeader className="text-center">
                 <div className="mx-auto bg-primary/10 p-3 rounded-full w-fit mb-4">
                     <LifeBuoy className="h-10 w-10 text-primary" />
                 </div>
                 <CardTitle>Contact Support</CardTitle>
                 <CardDescription>
-                    Need help? Send a message directly to the administrator.
+                    Still need help or need to report an issue? Send a message directly to the administrator.
                 </CardDescription>
             </CardHeader>
             <CardContent className="text-center">
