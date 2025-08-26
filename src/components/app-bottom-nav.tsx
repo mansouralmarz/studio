@@ -18,17 +18,17 @@ export function AppBottomNav() {
 
     return (
         <footer className="sticky bottom-0 z-10 w-full border-t bg-background/80 backdrop-blur-sm">
-            <nav className="grid grid-cols-2 h-16">
+            <nav className="grid grid-cols-2 h-14">
                 {navItems.map((item) => (
                     <Link
                         key={item.href}
                         href={item.href}
                         className={cn(
-                            "flex flex-col items-center justify-center gap-1 text-sm font-medium",
+                            "flex flex-col items-center justify-center gap-1 text-xs font-medium",
                             isActive(item.href) ? "text-primary" : "text-muted-foreground hover:text-foreground"
                         )}
                     >
-                        <item.icon className="h-6 w-6" />
+                        <item.icon className="h-5 w-5" />
                         <span>{item.label}</span>
                     </Link>
                 ))}
