@@ -17,7 +17,7 @@ export function AppBottomNav() {
     const isActive = (href: string) => pathname.startsWith(href);
 
     return (
-        <footer className="sticky bottom-0 z-10 w-full border-t bg-background/80 backdrop-blur-sm">
+        <footer className="w-full border-t bg-background/80 backdrop-blur-sm">
             <nav className="grid grid-cols-2 h-14">
                 {navItems.map((item) => (
                     <Link
