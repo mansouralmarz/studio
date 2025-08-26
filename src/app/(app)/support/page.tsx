@@ -10,7 +10,7 @@ const rules = [
     {
         icon: Handshake,
         title: "This is a test-run",
-        description: "Treat everyone with respect. Absolutely no harassment, witch hunting, sexism, racism, or hate speech will be tolerated."
+        description: "This is still a test run. We are not fully operating as an app/website. idk we might even delete it. unless its fun. make it fun."
     },
     {
         icon: Ban,
