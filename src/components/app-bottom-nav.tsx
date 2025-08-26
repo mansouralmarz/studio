@@ -3,14 +3,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessageSquare, LifeBuoy } from "lucide-react";
+import { LifeBuoy } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function AppBottomNav() {
     const pathname = usePathname();
 
     const navItems = [
-        { href: "/messages", label: "Messages", icon: MessageSquare },
         { href: "/support", label: "Support", icon: LifeBuoy },
     ];
 
@@ -18,7 +17,7 @@ export function AppBottomNav() {
 
     return (
         <footer className="w-full border-t bg-background/80 backdrop-blur-sm">
-            <nav className="grid grid-cols-2 h-14">
+            <nav className="grid grid-cols-1 h-14">
                 {navItems.map((item) => (
                     <Link
                         key={item.href}

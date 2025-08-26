@@ -9,6 +9,7 @@ import {
   MapPin,
   Users,
   LogOut,
+  MessageSquare,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -26,7 +27,7 @@ import { cn } from "@/lib/utils";
 export function AppHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, logout, getUnreadMessageCount } = useAuth();
 
   const handleLogout = () => {
     logout();
@@ -37,6 +38,7 @@ export function AppHeader() {
     { href: "/hotspot", label: "Hotspot", icon: MapPin },
     { href: "/", label: "Feed", icon: Home },
     { href: "/people", label: "People", icon: Users },
+    { href: "/messages", label: "Messages", icon: MessageSquare, notificationCount: getUnreadMessageCount() },
   ];
 
   return (
@@ -63,7 +65,7 @@ export function AppHeader() {
                                     WebkitTapHighlightColor: "transparent",
                                 }}
                             >
-                                {pathname === item.href && (
+                                {pathname.startsWith(item.href) && (
                                     <motion.span
                                         layoutId="bubble"
                                         className="absolute inset-0 z-10 bg-background shadow"
@@ -71,8 +73,13 @@ export function AppHeader() {
                                         transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
                                     />
                                 )}
-                                <item.icon className={cn("h-5 w-5 relative z-20 transition-colors", pathname === item.href ? "text-foreground" : "")} />
-                                <span className={cn("hidden sm:block relative z-20 transition-colors", pathname === item.href ? "text-foreground" : "")}>{item.label}</span>
+                                <item.icon className={cn("h-5 w-5 relative z-20 transition-colors", pathname.startsWith(item.href) ? "text-foreground" : "")} />
+                                <span className={cn("hidden sm:block relative z-20 transition-colors", pathname.startsWith(item.href) ? "text-foreground" : "")}>{item.label}</span>
+                                {item.notificationCount && item.notificationCount > 0 && (
+                                    <span className="absolute -top-1 -right-1 z-20 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                                        {item.notificationCount}
+                                    </span>
+                                )}
                             </Link>
                         ))}
                     </div>
