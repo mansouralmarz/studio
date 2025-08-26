@@ -20,7 +20,7 @@ const rules = [
     {
         icon: ShieldCheck,
         title: "Do not trust everyone.",
-        description: "Do not share personally identifiable information. Be mindful of what you post in public spaces."
+        description: "You are here because you are trusted. Help maintain a positive community by being mindful of who you invite and how you interact. Be mindful, not weird."
     }
 ]
 
