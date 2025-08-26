@@ -1,6 +1,10 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { LifeBuoy } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { LifeBuoy, MessageSquare } from "lucide-react";
+import Link from "next/link";
+
+const ADMIN_USERNAME = "Donotfuckingtrashthis";
 
 export default function SupportPage() {
   return (
@@ -10,16 +14,18 @@ export default function SupportPage() {
                 <div className="mx-auto bg-primary/10 p-3 rounded-full w-fit mb-4">
                     <LifeBuoy className="h-10 w-10 text-primary" />
                 </div>
-                <CardTitle>Support</CardTitle>
+                <CardTitle>Contact Support</CardTitle>
                 <CardDescription>
-                    How can we help you?
+                    Need help? Send a message directly to the administrator.
                 </CardDescription>
             </CardHeader>
-            <CardContent>
-                <p className="text-center text-muted-foreground">
-                    This is a placeholder page for support content.
-                    In a real application, you might find FAQs, contact forms, or other help resources here.
-                </p>
+            <CardContent className="text-center">
+                <Button asChild size="lg">
+                    <Link href={`/messages/${ADMIN_USERNAME}`}>
+                        <MessageSquare className="mr-2 h-5 w-5" />
+                        Message Admin
+                    </Link>
+                </Button>
             </CardContent>
         </Card>
     </div>
