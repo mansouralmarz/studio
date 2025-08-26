@@ -9,7 +9,7 @@ const ADMIN_USERNAME = "Donotfuckingtrashthis";
 const rules = [
     {
         icon: Handshake,
-        title: "Be Respectful",
+        title: "This is a test-run",
         description: "Treat everyone with respect. Absolutely no harassment, witch hunting, sexism, racism, or hate speech will be tolerated."
     },
     {
