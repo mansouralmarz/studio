@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -6,16 +7,17 @@ import { Hotspot, User } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardHeader, CardContent, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardHeader, CardContent, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { formatDistanceToNow } from 'date-fns';
-import { MapPin, PlusCircle } from 'lucide-react';
+import { MapPin, PlusCircle, Navigation } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { LinkifiedText } from '@/components/linkified-text';
+import Link from 'next/link';
 
 const hotspotSchema = z.object({
   location: z.string().min(1, 'Location is required'),
@@ -99,24 +101,33 @@ export default function HotspotPage() {
       <div className="md:col-span-2 space-y-6">
         {hotspots.length > 0 ? (
           hotspots.map((hotspot) => (
-            <Card key={hotspot.id} className="flex gap-4 p-4">
-               <Avatar className="mt-1">
-                  <AvatarImage src={getUserAvatar(hotspot.author)} data-ai-hint="profile picture" />
-                  <AvatarFallback>{hotspot.author.charAt(0).toUpperCase()}</AvatarFallback>
-                </Avatar>
-              <div className="flex-grow">
-                 <CardHeader className="p-0 mb-2">
-                    <CardTitle className="text-lg flex items-center gap-2"><MapPin className="h-5 w-5 text-primary" />{hotspot.location}</CardTitle>
-                     <p className="text-sm text-muted-foreground">
-                        Shared by <span className="font-medium text-foreground">{hotspot.author}</span>
-                        {' '}&bull;{' '}
-                        {formatDistanceToNow(new Date(hotspot.createdAt), { addSuffix: true })}
-                    </p>
-                </CardHeader>
-                <CardContent className="p-0">
-                   <p className="text-muted-foreground"><LinkifiedText text={hotspot.description} /></p>
-                </CardContent>
+            <Card key={hotspot.id} className="flex flex-col">
+              <div className="flex gap-4 p-4">
+                <Avatar className="mt-1">
+                    <AvatarImage src={getUserAvatar(hotspot.author)} data-ai-hint="profile picture" />
+                    <AvatarFallback>{hotspot.author.charAt(0).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                <div className="flex-grow">
+                  <CardHeader className="p-0 mb-2">
+                      <CardTitle className="text-lg flex items-center gap-2"><MapPin className="h-5 w-5 text-primary" />{hotspot.location}</CardTitle>
+                      <p className="text-sm text-muted-foreground">
+                          Shared by <span className="font-medium text-foreground">{hotspot.author}</span>
+                          {' '}&bull;{' '}
+                          {formatDistanceToNow(new Date(hotspot.createdAt), { addSuffix: true })}
+                      </p>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <p className="text-muted-foreground"><LinkifiedText text={hotspot.description} /></p>
+                  </CardContent>
+                </div>
               </div>
+               <CardFooter className="p-4 pt-0 mt-2">
+                    <Button asChild className="ml-auto">
+                        <Link href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(hotspot.location)}`} target="_blank">
+                           <Navigation className="mr-2 h-4 w-4" /> Heading there
+                        </Link>
+                    </Button>
+                </CardFooter>
             </Card>
           ))
         ) : (
