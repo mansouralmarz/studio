@@ -33,9 +33,12 @@ export default function SupportPage() {
         </div>
         
         <div className="grid md:grid-cols-3 gap-6">
-            {rules.map((rule) => (
-                 <Card key={rule.title}>
-                    <CardHeader className="items-center text-center">
+            {rules.map((rule, index) => (
+                 <Card key={rule.title} className="relative">
+                    <div className="absolute top-2 left-2 flex items-center justify-center h-6 w-6 rounded-full bg-primary text-primary-foreground font-bold text-sm">
+                        {index + 1}
+                    </div>
+                    <CardHeader className="items-center text-center pt-10">
                          <div className="p-3 rounded-full bg-primary/10 w-fit">
                             <rule.icon className="h-8 w-8 text-primary" />
                         </div>
