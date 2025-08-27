@@ -32,7 +32,7 @@ type Action =
   | { type: 'ADD_HOTSPOT'; payload: { hotspot: Hotspot } }
   | { type: 'TOGGLE_HOTSPOT_ATTENDANCE'; payload: { hotspotId: string, username: string } }
   | { type: 'ADD_MESSAGE'; payload: { message: Message } }
-  | { type: 'MARK_CONVERSATION_AS_READ'; payload: { participantUsername: string } };
+  | { type: 'MARK_CONVERSATION_AS_READ'; payload: { participantUsername: string, currentUsername: string } };
 
 // 2. Reducer function
 const authReducer = (state: AuthState, action: Action): AuthState => {
@@ -119,9 +119,7 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
     case 'ADD_MESSAGE':
         return { ...state, messages: [...state.messages, action.payload.message] };
     case 'MARK_CONVERSATION_AS_READ': {
-        if (!state.currentUser) return state;
-        const currentUsername = state.currentUser.username;
-        const { participantUsername } = action.payload;
+        const { participantUsername, currentUsername } = action.payload;
         return {
             ...state,
             messages: state.messages.map(msg => {
@@ -341,8 +339,9 @@ export const useAuth = () => {
   }, [state.currentUser, state.messages]);
 
   const markConversationAsRead = useCallback((participantUsername: string) => {
-      dispatch({ type: 'MARK_CONVERSATION_AS_READ', payload: { participantUsername } });
-  }, []);
+      if (!state.currentUser) return;
+      dispatch({ type: 'MARK_CONVERSATION_AS_READ', payload: { participantUsername, currentUsername: state.currentUser.username } });
+  }, [state.currentUser]);
     
   const getUnreadMessageCount = useCallback(() => {
     if (!state.currentUser) return 0;
@@ -358,7 +357,8 @@ export const useAuth = () => {
         const participant = state.users.find(u => u.username === participantUsername);
 
         if (participant) {
-            if (!conversations[participantUsername] || new Date(msg.createdAt) > new Date(conversations[participantUsername].lastMessage.createdAt)) {
+             const existingConvo = conversations[participantUsername];
+            if (!existingConvo || new Date(msg.createdAt) > new Date(existingConvo.lastMessage.createdAt)) {
                 conversations[participantUsername] = {
                     participant,
                     lastMessage: msg
@@ -370,7 +370,7 @@ export const useAuth = () => {
     return Object.values(conversations).sort((a, b) => new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime());
   }, [state.currentUser, state.messages, state.users]);
 
-  return {
+  return useMemo(() => ({
     user: state.currentUser,
     users: state.users,
     isAuthenticated: state.isAuthenticated,
@@ -396,7 +396,12 @@ export const useAuth = () => {
     markConversationAsRead,
     getUnreadMessageCount,
     conversationList,
-  };
+  }), [
+    state.currentUser, state.users, state.isAuthenticated, state.isLoading,
+    login, signup, logout, updateUser, deleteUser, getUser,
+    addPost, updatePost, deletePost, likePost, getPosts, getReplies,
+    addHotspot, getHotspots, toggleHotspotAttendance, canModerate,
+    addMessage, getMessages, markConversationAsRead, getUnreadMessageCount,
+    conversationList
+  ]);
 };
-
-    

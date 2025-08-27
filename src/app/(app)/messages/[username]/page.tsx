@@ -21,7 +21,6 @@ export default function ConversationPage() {
 
     const { 
         user: currentUser, 
-        users, 
         getMessages, 
         addMessage,
         getUser,
@@ -31,7 +30,6 @@ export default function ConversationPage() {
     const [messages, setMessages] = useState<Message[]>([]);
     const [newMessage, setNewMessage] = useState("");
     const [participant, setParticipant] = useState<User | null>(null);
-    const scrollAreaRef = useRef<HTMLDivElement>(null);
     const viewportRef = useRef<HTMLDivElement>(null);
 
      useEffect(() => {
@@ -61,18 +59,23 @@ export default function ConversationPage() {
     const handleSendMessage = () => {
         if (newMessage.trim() && participant) {
             addMessage(participant.username, newMessage);
-            setMessages(getMessages(participant.username));
             setNewMessage("");
         }
     };
     
+    useEffect(() => {
+        if (participant && currentUser) {
+            setMessages(getMessages(participant.username));
+        }
+    }, [participant, currentUser, getMessages, addMessage]);
+
     if (!participant || !currentUser) {
         return <div className="flex h-full items-center justify-center text-muted-foreground">Loading conversation...</div>;
     }
 
 
     return (
-        <div className="flex flex-col h-full">
+        <div className="flex flex-col h-full max-h-[calc(100vh-8rem)]">
             {/* Header */}
             <header className="flex items-center gap-4 p-3 border-b bg-background">
                 <Button variant="ghost" size="icon" className="md:hidden" onClick={() => router.push('/messages')}>
@@ -88,7 +91,7 @@ export default function ConversationPage() {
             </header>
 
             {/* Messages */}
-            <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
+            <ScrollArea className="flex-1 p-4" viewportRef={viewportRef}>
                  <div className="space-y-4">
                     {messages.map((msg) => (
                         <div
@@ -137,4 +140,3 @@ export default function ConversationPage() {
         </div>
     );
 }
-
