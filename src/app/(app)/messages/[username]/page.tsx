@@ -137,18 +137,21 @@ export default function ConversationPage() {
                             </Avatar>
                             <div
                                 className={cn(
-                                 "rounded-lg text-sm p-1",
+                                 "rounded-lg p-2 text-sm",
                                  isSentByCurrentUser
                                      ? "bg-primary text-primary-foreground rounded-br-none"
                                      : "bg-card text-card-foreground rounded-bl-none"
                                 )}
                             >
                                 {msg.imageUrl && (
-                                    <div className="relative aspect-square rounded-md overflow-hidden max-w-xs">
+                                    <div className={cn(
+                                        "relative aspect-square rounded-md overflow-hidden max-w-[200px]",
+                                        msg.text && "mb-2"
+                                    )}>
                                         <Image src={msg.imageUrl} alt="Sent image" fill className="object-cover" />
                                     </div>
                                 )}
-                                {msg.text && <p className="whitespace-pre-wrap p-2">{msg.text}</p>}
+                                {msg.text && <p className="whitespace-pre-wrap">{msg.text}</p>}
                             </div>
                         </div>
                     )})}
@@ -166,7 +169,7 @@ export default function ConversationPage() {
                             className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
                             onClick={() => {
                                 setImageUri(null);
-                                if(fileInputRef.current) fileInputRef.current.value = "";
+                                if(fileInputrEf.current) fileInputRef.current.value = "";
                             }}
                         >
                             <X className="h-4 w-4" />
