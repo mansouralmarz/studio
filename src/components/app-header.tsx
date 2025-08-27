@@ -29,7 +29,7 @@ export function AppHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const { state, dispatch } = useAuth();
-  const { user, messages } = state;
+  const { currentUser: user, messages } = state;
 
   const unreadCount = useMemo(() => {
     if (!user) return 0;
