@@ -19,7 +19,7 @@ const rules = [
     },
     {
         icon: ShieldCheck,
-        title: "Do not trust everyone.",
+        title: "Dont share. Exclusivity is fun and safe",
         description: "You are here because you are trusted. Help maintain a positive community by being mindful of who you invite and how you interact. Be mindful, not weird."
     }
 ]
