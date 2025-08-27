@@ -135,13 +135,14 @@ export default function ConversationPage() {
                             </Avatar>
                             <div
                                 className={cn(
-                                    "rounded-lg text-sm space-y-2 flex-1",
+                                    "rounded-lg text-sm space-y-2",
                                     msg.from === currentUser.username
                                         ? "bg-primary text-primary-foreground"
                                         : "bg-card text-card-foreground",
                                  !msg.text && !msg.imageUrl ? "p-0" : "p-3",
                                  !msg.text && msg.imageUrl ? "p-1 bg-transparent" : "",
-                                 msg.from === currentUser.username ? "rounded-br-none" : "rounded-bl-none"
+                                 msg.from === currentUser.username ? "rounded-br-none" : "rounded-bl-none",
+                                 "flex-1"
                                 )}
                             >
                                 {msg.imageUrl && (
