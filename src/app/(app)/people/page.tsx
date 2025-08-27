@@ -23,23 +23,14 @@ import Image from "next/image";
 
 
 function DeleteUserAlert({ userToDelete, onDeleted }: { userToDelete: User, onDeleted: () => void }) {
-    const { state, dispatch } = useAuth();
-    const { user: currentUser } = state;
+    const { dispatch } = useAuth();
     const { toast } = useToast();
 
     const handleDelete = () => {
-        if (currentUser?.username === userToDelete.username) {
-            toast({ variant: "destructive", title: "Cannot delete yourself." });
-            return;
-        }
         dispatch({ type: 'DELETE_USER', payload: { username: userToDelete.username } });
         toast({ title: `User @${userToDelete.username} deleted` });
         onDeleted();
     };
-
-    if (currentUser?.role !== 'admin' || currentUser?.username === userToDelete.username) {
-        return null;
-    }
 
     return (
         <AlertDialog>
@@ -68,7 +59,7 @@ function DeleteUserAlert({ userToDelete, onDeleted }: { userToDelete: User, onDe
 
 function ActivePeopleSection({ participants, onUserUpdate }: { participants: User[], onUserUpdate: () => void }) {
     const { state } = useAuth();
-    const { user: currentUser } = state;
+    const { currentUser } = state;
     
     return (
         <div className="space-y-4">
@@ -102,7 +93,7 @@ function ActivePeopleSection({ participants, onUserUpdate }: { participants: Use
                                 </div>
                             </CardContent>
                         </Link>
-                        {currentUser?.role === 'admin' && currentUser?.username !== participant.username && (
+                        {currentUser?.role === 'admin' && currentUser.username !== participant.username && (
                             <DeleteUserAlert userToDelete={participant} onDeleted={onUserUpdate} />
                         )}
                     </Card>
@@ -128,3 +119,4 @@ export default function PeoplePage() {
     </div>
   );
 }
+
