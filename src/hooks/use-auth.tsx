@@ -168,19 +168,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             return { ...user, profilePictures: seedUser?.profilePictures || [] };
         });
 
-        const adminInState = usersWithMedia.find((u: User) => u.username === adminUserSeed?.username);
-        
-        // This is the fix for the admin login issue.
-        // It ensures the admin user from seed data is always present and has the correct password.
         if (adminUserSeed) {
-            if (!adminInState) {
-                usersWithMedia.push(adminUserSeed);
+            const adminInStateIndex = usersWithMedia.findIndex((u: User) => u.username === adminUserSeed.username);
+            if (adminInStateIndex > -1) {
+                // Ensure the admin in state always has the correct seed data (including password)
+                usersWithMedia[adminInStateIndex] = { ...usersWithMedia[adminInStateIndex], ...adminUserSeed };
             } else {
-                usersWithMedia = usersWithMedia.map((u: User) => 
-                    u.username === adminUserSeed.username 
-                    ? { ...u, ...adminUserSeed, password: adminUserSeed.password } 
-                    : u
-                );
+                // If admin is not in state for some reason, add it.
+                usersWithMedia.push(adminUserSeed);
             }
         }
 
@@ -215,9 +210,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           // When saving state, strip password from non-admin users for security.
           users: state.users.map((u) => {
             const { password, profilePictures, ...user } = u;
-            if (user.role === 'admin') {
-                return u; // Keep admin password
+            // ALWAYS keep admin password in localStorage to prevent login issues.
+            if (u.role === 'admin') {
+                return u; 
             }
+            // Remove password for other users
             return user;
           }),
           posts: state.posts.map(({ imageUrls, ...post }) => post),
