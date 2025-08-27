@@ -8,7 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
-import { MessageSquareText, Users } from "lucide-react";
+import { MessageSquareText, Users, Image as ImageIcon } from "lucide-react";
 import Image from "next/image";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -65,12 +65,15 @@ function ConversationList({ conversations, unreadCounts }: { conversations: Conv
                                     )}
                                 </div>
                                 {convo.lastMessage && (
-                                     <p className={cn(
-                                        "text-xs truncate",
+                                     <div className={cn(
+                                        "text-xs truncate flex items-center gap-1",
                                         isUnread ? "font-bold text-foreground" : "text-muted-foreground"
                                     )}>
-                                       Last message: {new Date(convo.lastMessage.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                    </p>
+                                        {convo.lastMessage.imageUrl && !convo.lastMessage.text && <ImageIcon className="h-3 w-3" />}
+                                        <p className="truncate">
+                                           {convo.lastMessage.text || (convo.lastMessage.imageUrl ? 'Image' : 'No messages yet')}
+                                        </p>
+                                    </div>
                                 )}
                             </div>
                         </Link>

@@ -10,9 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, Send } from "lucide-react";
+import { ArrowLeft, Send, ImagePlus, X } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
 
 
 export default function ConversationPage() {
@@ -23,9 +25,12 @@ export default function ConversationPage() {
     const { state, dispatch } = useAuth();
     const { currentUser, users, messages: allMessages } = state;
     
-    const [newMessage, setNewMessage] = useState("");
+    const [newMessageText, setNewMessageText] = useState("");
+    const [imageUri, setImageUri] = useState<string | null>(null);
     const [participant, setParticipant] = useState<User | null>(null);
     const viewportRef = useRef<HTMLDivElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const { toast } = useToast();
 
      useEffect(() => {
         const otherUser = users.find(u => u.username === username);
@@ -50,13 +55,24 @@ export default function ConversationPage() {
 
     useEffect(() => {
         if (viewportRef.current) {
-            viewportRef.current.scrollTo({ top: viewportRef.current.scrollHeight, behavior: 'auto' });
+            viewportRef.current.scrollTo({ top: viewportRef.current.scrollHeight, behavior: 'smooth' });
         }
     }, [allMessages, participant]);
-
+    
+    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const result = event.target?.result as string;
+                setImageUri(result);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
 
     const handleSendMessage = () => {
-        if (!newMessage.trim() || !participant || !currentUser) {
+        if ((!newMessageText.trim() && !imageUri) || !participant || !currentUser) {
             return;
         }
 
@@ -64,12 +80,17 @@ export default function ConversationPage() {
             id: Date.now().toString(),
             from: currentUser.username,
             to: participant.username,
-            text: newMessage,
+            text: newMessageText,
+            imageUrl: imageUri || undefined,
             createdAt: new Date().toISOString(),
             read: false,
         };
         dispatch({ type: 'ADD_MESSAGE', payload: { message } });
-        setNewMessage("");
+        setNewMessageText("");
+        setImageUri(null);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
     };
     
     const messages = currentUser && participant ? allMessages.filter(
@@ -108,23 +129,31 @@ export default function ConversationPage() {
                         <div
                             key={msg.id}
                             className={cn(
-                                "flex items-end gap-2 max-w-sm sm:max-w-md",
+                                "flex items-end gap-2",
                                 isSentByCurrentUser ? "ml-auto flex-row-reverse" : "mr-auto"
                             )}
                         >
-                            <Avatar className="h-8 w-8">
+                            <Avatar className="h-8 w-8 self-end">
                                 <AvatarImage src={isSentByCurrentUser ? currentUser.profilePictures?.[0] : participant.profilePictures?.[0]} />
                                 <AvatarFallback>{msg.from.charAt(0).toUpperCase()}</AvatarFallback>
                             </Avatar>
                             <div
                                 className={cn(
-                                 "rounded-lg p-2 text-sm",
+                                 "rounded-lg text-sm max-w-sm sm:max-w-md",
                                  isSentByCurrentUser
                                      ? "bg-primary text-primary-foreground rounded-br-none"
-                                     : "bg-card text-card-foreground rounded-bl-none"
+                                     : "bg-card text-card-foreground rounded-bl-none",
+                                 msg.imageUrl && !msg.text ? "p-1" : "p-3"
                                 )}
                             >
-                                <p className="whitespace-pre-wrap">{msg.text}</p>
+                                {msg.imageUrl && (
+                                    <div className="relative aspect-video w-64 rounded-md overflow-hidden border">
+                                        <Image src={msg.imageUrl} alt="Sent image" fill objectFit="cover" data-ai-hint="message image" />
+                                    </div>
+                                )}
+                                {msg.text && (
+                                    <p className="whitespace-pre-wrap">{msg.text}</p>
+                                )}
                             </div>
                         </div>
                     )})}
@@ -133,17 +162,50 @@ export default function ConversationPage() {
             
             {/* Input Form */}
             <footer className="p-4 border-t bg-background">
+                {imageUri && (
+                    <div className="relative w-24 h-24 mb-2">
+                        <Image src={imageUri} alt="Preview" fill className="rounded-md object-cover" />
+                        <Button
+                            variant="destructive"
+                            size="icon"
+                            className="absolute -top-2 -right-2 h-6 w-6"
+                            onClick={() => {
+                                setImageUri(null)
+                                if (fileInputRef.current) fileInputRef.current.value = "";
+                            }}
+                        >
+                            <X className="h-4 w-4"/>
+                        </Button>
+                    </div>
+                )}
                 <form 
                     className="flex gap-2"
                     onSubmit={(e) => { e.preventDefault(); handleSendMessage(); }}
                 >
-                    <Input
-                        value={newMessage}
-                        onChange={(e) => setNewMessage(e.target.value)}
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                       <ImagePlus />
+                    </Button>
+                    <Input 
+                        type="file" 
+                        className="hidden" 
+                        ref={fileInputRef} 
+                        accept="image/*"
+                        onChange={handleFileChange}
+                    />
+                    <Textarea
+                        value={newMessageText}
+                        onChange={(e) => setNewMessageText(e.target.value)}
                         placeholder="Type a message..."
                         autoComplete="off"
+                        rows={1}
+                        className="max-h-24"
                     />
-                    <Button type="submit" disabled={!newMessage.trim()}>
+                    <Button type="submit" disabled={!newMessageText.trim() && !imageUri}>
                         <Send />
                     </Button>
                 </form>
