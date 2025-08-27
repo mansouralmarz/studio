@@ -152,23 +152,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (savedStateJSON) {
         const savedState = JSON.parse(savedStateJSON);
         
-        // Merge saved users with seed users, giving precedence to saved users
-        // but ensuring seed users exist if not in saved state.
-        const combinedUsers = [...seedUsers];
-        savedState.users.forEach((savedUser: User) => {
-            const index = combinedUsers.findIndex(u => u.username === savedUser.username);
-            if (index !== -1) {
-                // If user exists in seed, merge properties. Saved user wins.
-                combinedUsers[index] = { ...combinedUsers[index], ...savedUser };
+        // This is the important fix: Ensure admin user from seed data is always correctly merged.
+        const adminUser = seedUsers.find(u => u.role === 'admin');
+        if (adminUser) {
+            const savedAdmin = savedState.users.find((u: User) => u.username === adminUser.username);
+            if (savedAdmin) {
+                // If admin exists in saved state, ensure their role and password from seed are preserved.
+                Object.assign(savedAdmin, adminUser);
             } else {
-                // If user does not exist in seed (custom user), add them.
-                combinedUsers.push(savedUser);
+                // If admin is not in saved state for some reason, add them.
+                savedState.users.push(adminUser);
             }
-        });
+        }
         
-        savedState.users = combinedUsers;
-
-        // Make sure current user in state is the full, combined user object
+        // Make sure current user in state is the full, combined user object, especially if it's the admin.
         if (savedState.currentUser) {
           savedState.currentUser = savedState.users.find((u: User) => u.username === savedState.currentUser.username) || null;
         }
