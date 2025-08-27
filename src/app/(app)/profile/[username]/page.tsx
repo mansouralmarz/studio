@@ -12,8 +12,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogT
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Settings, User as UserIcon, X, Plus, ArrowLeft } from "lucide-react";
+import { Settings, User as UserIcon, X, Plus, ArrowLeft, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import Link from "next/link";
 
 function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedUser: User) => void }) {
     const [bio, setBio] = useState(user.bio || "");
@@ -158,8 +159,14 @@ export default function ProfilePage() {
                          <h1 className="text-4xl font-headline font-bold">{profileUser.username}</h1>
                          <p className="text-muted-foreground text-lg">{profileUser.bio}</p>
                     </div>
-                    {isOwnProfile && (
+                    {isOwnProfile ? (
                         <EditProfileDialog user={profileUser} onUpdate={handleProfileUpdate} />
+                    ) : (
+                         <Button asChild>
+                            <Link href={`/messages/${profileUser.username}`}>
+                                <MessageSquare className="mr-2 h-4 w-4" /> Message
+                            </Link>
+                        </Button>
                     )}
                 </div>
             </CardContent>

@@ -1,5 +1,5 @@
 
-import type { User, Post, Hotspot } from '@/lib/types';
+import type { User, Post, Hotspot, Message } from '@/lib/types';
 
 export const seedUsers: User[] = [
   {
@@ -114,9 +114,37 @@ export const seedHotspots: Hotspot[] = [
   }
 ];
 
+export const seedMessages: Message[] = [
+    {
+        id: 'm1',
+        from: 'aurora',
+        to: 'neo',
+        text: 'Hey, I saw your post on procedural generation. Super interesting!',
+        createdAt: new Date(now.getTime() - 10 * 60 * 1000).toISOString(),
+        read: true,
+    },
+    {
+        id: 'm2',
+        from: 'neo',
+        to: 'aurora',
+        text: 'Thanks! It\'s a fascinating rabbit hole. You should try it sometime.',
+        createdAt: new Date(now.getTime() - 9 * 60 * 1000).toISOString(),
+        read: true,
+    },
+    {
+        id: 'm3',
+        from: 'luna',
+        to: 'aurora',
+        text: 'Your new art piece is stunning. The colors are incredible.',
+        createdAt: new Date(now.getTime() - 5 * 60 * 1000).toISOString(),
+        read: false,
+    }
+];
+
 
 export const seedData = {
   users: seedUsers,
   posts: seedPosts,
   hotspots: seedHotspots,
+  messages: seedMessages,
 };

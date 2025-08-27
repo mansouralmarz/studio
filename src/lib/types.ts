@@ -26,3 +26,17 @@ export interface Hotspot {
   createdAt: string;
   attendees?: string[];
 }
+
+export interface Message {
+  id: string;
+  from: string;
+  to: string;
+  text: string;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface Conversation {
+    participant: User;
+    lastMessage: Message;
+}
