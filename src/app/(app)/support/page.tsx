@@ -58,16 +58,11 @@ export default function SupportPage() {
                 </div>
                 <CardTitle>Contact Support</CardTitle>
                 <CardDescription>
-                    Still need help or need to report an issue? Send a message directly to the administrator.
+                    If you have any questions or need to report an issue, please contact the administrator.
                 </CardDescription>
             </CardHeader>
             <CardContent className="text-center">
-                <Button asChild size="lg">
-                    <Link href={`/messages/${ADMIN_USERNAME}`}>
-                        <MessageSquare className="mr-2 h-5 w-5" />
-                        Message Admin
-                    </Link>
-                </Button>
+                <p className="font-bold">Contact Admin: @{ADMIN_USERNAME}</p>
             </CardContent>
         </Card>
     </div>

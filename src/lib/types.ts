@@ -26,13 +26,3 @@ export interface Hotspot {
   createdAt: string;
   attendees?: string[];
 }
-
-export interface Message {
-  id: string;
-  sender: string;
-  receiver: string;
-  text?: string;
-  imageUrl?: string;
-  createdAt: string;
-  read?: boolean;
-}

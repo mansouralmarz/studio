@@ -1,5 +1,5 @@
 
-import type { User, Post, Hotspot, Message } from '@/lib/types';
+import type { User, Post, Hotspot } from '@/lib/types';
 
 export const seedUsers: User[] = [
   {
@@ -114,47 +114,9 @@ export const seedHotspots: Hotspot[] = [
   }
 ];
 
-export const seedMessages: Message[] = [
-  {
-    id: 'm1',
-    sender: 'neo',
-    receiver: 'aurora',
-    text: 'Hey, saw your latest post. The lighting is incredible!',
-    createdAt: new Date(now.getTime() - 26 * 60 * 60 * 1000).toISOString()
-  },
-  {
-    id: 'm2',
-    sender: 'aurora',
-    receiver: 'neo',
-    text: 'Thanks, Neo! I was playing with some new techniques. Your generative art is mind-blowing, by the way.',
-    createdAt: new Date(now.getTime() - 25 * 60 * 60 * 1000).toISOString()
-  },
-  {
-    id: 'm3',
-    sender: 'neo',
-    receiver: 'aurora',
-    text: 'We should collaborate sometime. I think our styles would mesh well.',
-    createdAt: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString()
-  },
-    {
-    id: 'm4',
-    sender: 'luna',
-    receiver: 'rex',
-    text: 'Your summit photo is insane! Where was that taken?',
-    createdAt: new Date(now.getTime() - 6 * 60 * 60 * 1000).toISOString()
-  },
-  {
-    id: 'm5',
-    sender: 'rex',
-    receiver: 'luna',
-    text: 'Thanks! That was in the Swiss Alps. The trek was brutal but the view was something else.',
-    createdAt: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString()
-  },
-];
 
 export const seedData = {
   users: seedUsers,
   posts: seedPosts,
   hotspots: seedHotspots,
-  messages: seedMessages,
 };

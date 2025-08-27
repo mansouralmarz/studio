@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useContext, useReducer, useEffect, ReactNode, useCallback, useMemo } from 'react';
-import type { User, Post, Hotspot, Message } from '@/lib/types';
+import type { User, Post, Hotspot } from '@/lib/types';
 import { seedData, seedUsers } from '@/lib/seed-data';
 
 const APP_STATE_KEY = 'flare-app-state';
@@ -12,7 +12,6 @@ interface AuthState {
   users: User[];
   posts: Post[];
   hotspots: Hotspot[];
-  messages: Message[];
   currentUser: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -30,10 +29,7 @@ type Action =
   | { type: 'DELETE_POST'; payload: { postId: string } }
   | { type: 'LIKE_POST'; payload: { postId: string; username: string } }
   | { type: 'ADD_HOTSPOT'; payload: { hotspot: Hotspot } }
-  | { type: 'TOGGLE_HOTSPOT_ATTENDANCE'; payload: { hotspotId: string, username: string } }
-  | { type: 'ADD_MESSAGE'; payload: { message: Message } }
-  | { type: 'MARK_CONVERSATION_AS_READ'; payload: { otherUsername: string } }
-  | { type: 'DELETE_CONVERSATION'; payload: { currentUsername: string; otherUsername: string } };
+  | { type: 'TOGGLE_HOTSPOT_ATTENDANCE'; payload: { hotspotId: string, username: string } };
 
 // 2. Reducer function
 const authReducer = (state: AuthState, action: Action): AuthState => {
@@ -72,7 +68,6 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
             users: state.users.filter(u => u.username !== username),
             posts: state.posts.filter(p => p.author !== username),
             hotspots: state.hotspots.filter(h => h.author !== username),
-            messages: state.messages.filter(m => m.sender !== username && m.receiver !== username),
             // If the deleted user is the current user, log them out.
             currentUser: state.currentUser?.username === username ? null : state.currentUser,
             isAuthenticated: state.currentUser?.username === username ? false : state.isAuthenticated,
@@ -121,28 +116,6 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
                 return h;
             })
         };
-    case 'ADD_MESSAGE':
-      return { ...state, messages: [...state.messages, action.payload.message] };
-    case 'MARK_CONVERSATION_AS_READ':
-        const currentUsername = state.currentUser?.username;
-        if (!currentUsername) return state;
-        return {
-            ...state,
-            messages: state.messages.map(msg => 
-                (msg.receiver === currentUsername && msg.sender === action.payload.otherUsername && !msg.read)
-                ? { ...msg, read: true }
-                : msg
-            )
-        };
-    case 'DELETE_CONVERSATION':
-        const { currentUsername: deleteUser, otherUsername } = action.payload;
-        return {
-            ...state,
-            messages: state.messages.filter(msg => 
-                !((msg.sender === deleteUser && msg.receiver === otherUsername) || 
-                  (msg.sender === otherUsername && msg.receiver === deleteUser))
-            )
-        };
     default:
       return state;
   }
@@ -153,7 +126,6 @@ const initialState: AuthState = {
   users: [],
   posts: [],
   hotspots: [],
-  messages: [],
   currentUser: null,
   isAuthenticated: false,
   isLoading: true,
@@ -177,7 +149,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (!adminUserExists) {
              console.log("Admin user not found, resetting to seed data.");
              localStorage.removeItem(APP_STATE_KEY);
-             dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
+             dispatch({ type: 'INITIALIZE_STATE', payload: { ...seedData, messages: undefined } });
              return;
         }
         
@@ -198,13 +170,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
              };
         });
         
-        const messagesWithMedia = savedState.messages.map((message: Message) => {
-            const seedMessage = seedData.messages.find(sm => sm.id === message.id);
-            return {
-                ...message,
-                imageUrl: seedMessage?.imageUrl,
-            }
-        });
 
         if (savedState.currentUser) {
           savedState.isAuthenticated = true;
@@ -213,13 +178,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           savedState.currentUser = currentUserWithMedia || null;
         }
 
-        dispatch({ type: 'INITIALIZE_STATE', payload: { ...savedState, users: usersWithMedia, posts: postsWithMedia, messages: messagesWithMedia } });
+        dispatch({ type: 'INITIALIZE_STATE', payload: { ...savedState, users: usersWithMedia, posts: postsWithMedia } });
       } else {
-        dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
+        dispatch({ type: 'INITIALIZE_STATE', payload: { ...seedData, messages: undefined } });
       }
     } catch (error) {
       console.error("Failed to process state from localStorage", error);
-      dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
+      dispatch({ type: 'INITIALIZE_STATE', payload: { ...seedData, messages: undefined } });
     }
   }, []);
 
@@ -232,7 +197,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           isLoading: undefined, // Don't persist loading state
           users: state.users.map(({ password, profilePictures, ...user }) => user), // Omit password and pictures
           posts: state.posts.map(({ imageUrls, ...post }) => post), // Omit media URLs
-          messages: state.messages.map(({ imageUrl, ...message }) => message), // Omit media URLs
         };
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
       } catch (error) {
@@ -359,70 +323,12 @@ export const useAuth = () => {
     if (!state.currentUser) return;
     dispatch({ type: 'TOGGLE_HOTSPOT_ATTENDANCE', payload: { hotspotId, username: state.currentUser.username } });
   }, [state.currentUser]);
-  
-  const addMessage = useCallback((receiver: string, content: { text?: string; imageUrl?: string }) => {
-     if (!state.currentUser) return;
-    const newMessage: Message = {
-        id: Date.now().toString(),
-        sender: state.currentUser.username,
-        receiver,
-        text: content.text,
-        imageUrl: content.imageUrl,
-        createdAt: new Date().toISOString(),
-        read: false,
-    };
-    dispatch({ type: 'ADD_MESSAGE', payload: { message: newMessage } });
-  }, [state.currentUser]);
-
-  const getMessages = useCallback((otherUsername: string): Message[] => {
-    if (!state.currentUser) return [];
-    return state.messages.filter(msg =>
-      (msg.sender === state.currentUser!.username && msg.receiver === otherUsername) ||
-      (msg.sender === otherUsername && msg.receiver === state.currentUser!.username)
-    ).sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-  }, [state.messages, state.currentUser]);
-  
-  const deleteConversation = useCallback((otherUsername: string) => {
-    if (!state.currentUser) return;
-    dispatch({ type: 'DELETE_CONVERSATION', payload: { currentUsername: state.currentUser.username, otherUsername } });
-  }, [state.currentUser]);
-
-  const markConversationAsRead = useCallback((otherUsername: string) => {
-    if (!state.currentUser) return;
-    dispatch({ type: 'MARK_CONVERSATION_AS_READ', payload: { otherUsername } });
-  }, [state.currentUser]);
-
-  const getUnreadMessageCount = useCallback((): number => {
-    if (!state.currentUser) return 0;
-    return state.messages.filter(msg => 
-        msg.receiver === state.currentUser!.username && !msg.read
-    ).length;
-  }, [state.currentUser, state.messages]);
 
   const canModerate = useCallback((authorUsername: string): boolean => {
     if (!state.currentUser) return false;
     if (state.currentUser.role === 'admin') return true;
     return state.currentUser.username === authorUsername;
   }, [state.currentUser]);
-
-  const conversationList = useMemo(() => {
-    if (!state.currentUser) return [];
-    const conversations: { [key: string]: Message } = {};
-    state.messages.forEach(msg => {
-      const otherUser = msg.sender === state.currentUser!.username ? msg.receiver : msg.sender;
-      if (!conversations[otherUser] || new Date(msg.createdAt) > new Date(conversations[otherUser].createdAt)) {
-        conversations[otherUser] = msg;
-      }
-    });
-
-    return Object.values(conversations)
-      .map(msg => {
-        const otherUser = state.users.find(u => u.username === (msg.sender === state.currentUser!.username ? msg.receiver : msg.sender));
-        return { user: otherUser, lastMessage: msg };
-      })
-      .filter((item): item is { user: User, lastMessage: Message } => !!item?.user)
-      .sort((a, b) => new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime());
-  }, [state.currentUser, state.messages, state.users]);
 
 
   return useMemo(() => ({
@@ -445,13 +351,7 @@ export const useAuth = () => {
     addHotspot,
     getHotspots,
     toggleHotspotAttendance,
-    addMessage,
-    getMessages,
-    conversationList,
-    deleteConversation,
     canModerate,
-    markConversationAsRead,
-    getUnreadMessageCount,
   }), [
       state,
       login,
@@ -469,14 +369,6 @@ export const useAuth = () => {
       addHotspot,
       getHotspots,
       toggleHotspotAttendance,
-      addMessage,
-      getMessages,
-      conversationList,
-      deleteConversation,
       canModerate,
-      markConversationAsRead,
-      getUnreadMessageCount,
     ]);
 };
-
-    
