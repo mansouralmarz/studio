@@ -64,17 +64,6 @@ export default function ConversationListMobile({ conversations, unreadCounts }: 
                                         </Badge>
                                     )}
                                 </div>
-                                {convo.lastMessage && (
-                                    <div className={cn(
-                                        "text-xs truncate flex items-center gap-1",
-                                        isUnread ? "font-bold text-foreground" : "text-muted-foreground"
-                                    )}>
-                                        {convo.lastMessage.imageUrl && !convo.lastMessage.text && <ImageIcon className="h-3 w-3" />}
-                                        <p className="truncate">
-                                           {convo.lastMessage.text || (convo.lastMessage.imageUrl ? 'Image' : 'No messages yet')}
-                                        </p>
-                                    </div>
-                                )}
                             </div>
                         </Link>
                     )
