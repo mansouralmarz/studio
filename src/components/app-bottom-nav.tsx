@@ -10,7 +10,7 @@ export function AppBottomNav() {
     const pathname = usePathname();
 
     const navItems = [
-        { href: "/support", label: "Support", icon: LifeBuoy },
+        { href: "/support", label: "Must Read", icon: LifeBuoy },
     ];
 
     const isActive = (href: string) => pathname.startsWith(href);
