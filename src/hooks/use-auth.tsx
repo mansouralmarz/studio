@@ -151,31 +151,35 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     try {
       const savedStateJSON = localStorage.getItem(APP_STATE_KEY);
-      // Start with all seed data as the base
-      const loadedState: AuthState = { ...seedData, currentUser: null, isLoading: false };
+      
+      const loadedState: AuthState = { 
+        ...seedData, 
+        users: [...seedData.users], // Ensure we have a mutable copy
+        currentUser: null, 
+        isLoading: false 
+      };
 
       if (savedStateJSON) {
         const savedPartialState = JSON.parse(savedStateJSON);
         
         const userMap = new Map<string, User>();
-        // 1. Load seed users first
-        seedUsers.forEach(user => userMap.set(user.username, user));
-        // 2. Overwrite with saved users
+        seedUsers.forEach(user => userMap.set(user.username, {...user})); // Copy seed users
+        
         if (savedPartialState.users) {
             savedPartialState.users.forEach((user: User) => {
-                userMap.set(user.username, user);
+                const existingUser = userMap.get(user.username);
+                userMap.set(user.username, { ...existingUser, ...user });
             });
         }
-        // 3. Ensure admin user is always pristine from seed data
+        
         const adminUser = seedUsers.find(u => u.role === 'admin');
         if (adminUser) {
             userMap.set(adminUser.username, adminUser);
         }
 
         const finalUsers = Array.from(userMap.values());
-        
         loadedState.users = finalUsers;
-        // Restore current user if they exist in the final user list
+        
         if (savedPartialState.currentUser) {
           loadedState.currentUser = finalUsers.find((u: User) => u.username === savedPartialState.currentUser.username) || null;
         }
@@ -192,7 +196,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!state.isLoading) {
       try {
-        // Only save users and currentUser to localStorage
+        // Only save users and currentUser to localStorage to avoid quota issues
         const stateToSave = { 
             users: state.users,
             currentUser: state.currentUser,
@@ -217,3 +221,5 @@ export const useAuth = () => {
   }
   return context;
 };
+
+    
