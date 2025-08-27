@@ -1,6 +1,5 @@
 
-"use client";
-
+// Pure ref combiner - no setState here
 import type { MutableRefObject, Ref } from "react";
 
 export function composeRefs<T>(...refs: Array<Ref<T> | undefined>) {
