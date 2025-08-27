@@ -179,9 +179,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const finalUsers = Array.from(userMap.values());
         
         loadedState = {
-            ...seedData, // Always start with fresh seed data for posts/hotspots/messages
+            ...seedData,
             users: finalUsers,
-            currentUser: null, // This will be set next
+            currentUser: null,
             isLoading: false,
         };
         
@@ -189,9 +189,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           loadedState.currentUser = finalUsers.find((u: User) => u.username === savedPartialState.currentUser.username) || null;
         }
 
-        if (savedPartialState.messages) {
-            loadedState.messages = savedPartialState.messages;
-        }
+        // We explicitly do NOT load messages from local storage anymore
+        // They will be reset from seedData to avoid quota issues.
       }
       
       dispatch({ type: 'INITIALIZE_STATE', payload: loadedState });
@@ -208,14 +207,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const stateToSave = { 
             users: state.users,
             currentUser: state.currentUser,
-            messages: state.messages,
+            // Do NOT save posts, hotspots, or messages to prevent quota errors
         };
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
       } catch (error) {
         console.error("Failed to save state to localStorage", error);
       }
     }
-  }, [state.users, state.currentUser, state.messages, state.isLoading]);
+  }, [state.users, state.currentUser, state.isLoading]);
   
   const contextValue = useMemo(() => ({ state, dispatch }), [state, dispatch]);
 
