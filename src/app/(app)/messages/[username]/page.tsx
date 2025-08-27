@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, useRef, ChangeEvent } from "react";
+import { useEffect, useState, useRef, ChangeEvent, KeyboardEvent } from "react";
 import { useParams, useRouter, notFound } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import type { Message, User } from "@/lib/types";
@@ -93,6 +93,13 @@ export default function ConversationPage() {
         }
     };
     
+    const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSendMessage();
+        }
+    };
+
     const messages = currentUser && participant ? allMessages.filter(
         msg => (msg.from === currentUser.username && msg.to === participant.username) ||
                (msg.from === participant.username && msg.to === currentUser.username)
@@ -139,11 +146,10 @@ export default function ConversationPage() {
                             </Avatar>
                             <div
                                 className={cn(
-                                 "rounded-lg text-sm max-w-sm sm:max-w-md",
+                                 "rounded-lg text-sm max-w-sm sm:max-w-md p-3",
                                  isSentByCurrentUser
                                      ? "bg-primary text-primary-foreground rounded-br-none"
-                                     : "bg-card text-card-foreground rounded-bl-none",
-                                 msg.imageUrl && !msg.text ? "p-1" : "p-3"
+                                     : "bg-card text-card-foreground rounded-bl-none"
                                 )}
                             >
                                 {msg.imageUrl && (
@@ -152,7 +158,7 @@ export default function ConversationPage() {
                                     </div>
                                 )}
                                 {msg.text && (
-                                    <p className="whitespace-pre-wrap">{msg.text}</p>
+                                    <p className={cn("whitespace-pre-wrap", msg.imageUrl && "mt-2")}>{msg.text}</p>
                                 )}
                             </div>
                         </div>
@@ -200,6 +206,7 @@ export default function ConversationPage() {
                     <Textarea
                         value={newMessageText}
                         onChange={(e) => setNewMessageText(e.target.value)}
+                        onKeyDown={handleKeyDown}
                         placeholder="Type a message..."
                         autoComplete="off"
                         rows={1}
