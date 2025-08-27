@@ -121,28 +121,29 @@ export default function ConversationPage() {
             {/* Messages */}
             <ScrollArea className="flex-1 p-4" viewportRef={viewportRef}>
                  <div className="space-y-4">
-                    {messages.map((msg) => (
+                    {messages.map((msg) => {
+                        const isSentByCurrentUser = msg.from === currentUser.username;
+                        return (
                         <div
                             key={msg.id}
                             className={cn(
                                 "flex items-end gap-2 max-w-sm sm:max-w-md",
-                                msg.from === currentUser.username ? "ml-auto flex-row-reverse" : "mr-auto"
+                                isSentByCurrentUser ? "ml-auto flex-row-reverse" : "mr-auto"
                             )}
                         >
                             <Avatar className="h-8 w-8">
-                                <AvatarImage src={msg.from === currentUser.username ? currentUser.profilePictures?.[0] : participant.profilePictures?.[0]} />
+                                <AvatarImage src={isSentByCurrentUser ? currentUser.profilePictures?.[0] : participant.profilePictures?.[0]} />
                                 <AvatarFallback>{msg.from.charAt(0).toUpperCase()}</AvatarFallback>
                             </Avatar>
                             <div
                                 className={cn(
-                                    "rounded-lg text-sm space-y-2",
-                                    msg.from === currentUser.username
-                                        ? "bg-primary text-primary-foreground"
-                                        : "bg-card text-card-foreground",
+                                 "rounded-lg text-sm space-y-2 flex-1",
+                                 isSentByCurrentUser
+                                     ? "bg-primary text-primary-foreground"
+                                     : "bg-card text-card-foreground",
                                  !msg.text && !msg.imageUrl ? "p-0" : "p-3",
                                  !msg.text && msg.imageUrl ? "p-1 bg-transparent" : "",
-                                 msg.from === currentUser.username ? "rounded-br-none" : "rounded-bl-none",
-                                 "flex-1"
+                                 isSentByCurrentUser ? "rounded-br-none" : "rounded-bl-none"
                                 )}
                             >
                                 {msg.imageUrl && (
@@ -150,10 +151,10 @@ export default function ConversationPage() {
                                         <Image src={msg.imageUrl} alt="Sent image" fill className="object-cover" />
                                     </div>
                                 )}
-                                {msg.text && <p>{msg.text}</p>}
+                                {msg.text && <p className="whitespace-pre-wrap">{msg.text}</p>}
                             </div>
                         </div>
-                    ))}
+                    )})}
                 </div>
             </ScrollArea>
             
