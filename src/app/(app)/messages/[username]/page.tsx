@@ -164,7 +164,7 @@ export default function ConversationPage() {
                             className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
                             onClick={() => {
                                 setImageUri(null);
-                                if(fileInputRef.current) fileInputRef.current.value = "";
+                                if(fileInputdRef.current) fileInputRef.current.value = "";
                             }}
                         >
                             <X className="h-4 w-4" />
