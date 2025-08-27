@@ -11,8 +11,7 @@ import { cn } from "@/lib/utils";
 import { MessageSquareText, Users } from "lucide-react";
 
 export default function ConversationListMobile({ conversations }: { conversations: Conversation[] }) {
-    const pathname = usePathname();
-    const { user } = useAuth();
+    const { state: { currentUser: user } } = useAuth();
 
     if (conversations.length === 0) {
         return (
@@ -66,7 +65,7 @@ export default function ConversationListMobile({ conversations }: { conversation
                                         "text-sm truncate",
                                         isUnread ? "font-bold text-foreground" : "text-muted-foreground"
                                     )}>
-                                        {convo.lastMessage.text}
+                                        {convo.lastMessage.imageUrl ? 'Sent an image' : convo.lastMessage.text}
                                     </p>
                                 )}
                             </div>

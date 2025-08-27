@@ -15,7 +15,7 @@ import { useMemo } from "react";
 function ConversationList({ conversations }: { conversations: Conversation[] }) {
     const pathname = usePathname();
     const { state } = useAuth();
-    const { user } = state;
+    const { currentUser: user } = state;
 
     if (conversations.length === 0) {
         return (
@@ -66,7 +66,7 @@ function ConversationList({ conversations }: { conversations: Conversation[] }) 
                                         "text-sm truncate",
                                         isUnread ? "font-bold text-foreground" : "text-muted-foreground"
                                     )}>
-                                        {convo.lastMessage.text}
+                                        {convo.lastMessage.imageUrl ? 'Sent an image' : convo.lastMessage.text}
                                     </p>
                                 )}
                             </div>
