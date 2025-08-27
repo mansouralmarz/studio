@@ -95,7 +95,7 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
     case 'ADD_HOTSPOT':
       return { ...state, hotspots: [action.payload.hotspot, ...state.hotspots] };
     case 'DELETE_HOTSPOT':
-        return { ...state, hotspots: state.posts.filter(p => p.id !== action.payload.hotspotId) };
+        return { ...state, hotspots: state.hotspots.filter(h => h.id !== action.payload.hotspotId) };
     case 'TOGGLE_HOTSPOT_ATTENDANCE':
         return {
             ...state,
@@ -151,43 +151,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     try {
       const savedStateJSON = localStorage.getItem(APP_STATE_KEY);
-      let loadedState: Partial<AuthState>;
+      let loadedState: Partial<AuthState> = seedData;
 
       if (savedStateJSON) {
-        const savedState = JSON.parse(savedStateJSON);
-        // Ensure users array exists
-        savedState.users = savedState.users || [];
+        const savedPartialState = JSON.parse(savedStateJSON);
         
-        // Merge seed users with saved users, giving precedence to saved users
-        // but ensuring the admin user from seed is always present and correct.
         const userMap = new Map<string, User>();
-        
-        // First, add all seed users to the map.
         seedUsers.forEach(user => userMap.set(user.username, user));
+        if (savedPartialState.users) {
+            savedPartialState.users.forEach((user: User) => {
+                // Don't allow overwriting seed admin from storage if it exists
+                if (user.username !== 'Donotfuckingtrashthis') {
+                    userMap.set(user.username, user);
+                }
+            });
+        }
         
-        // Then, overwrite with any saved users. This preserves user-created accounts
-        // and any updates to seed users, but if a seed user was deleted, they'll reappear.
-        // We always ensure the admin account has the correct seeded data.
-        savedState.users.forEach((user: User) => {
-            const isAdmin = seedUsers.some(seedUser => seedUser.username === user.username && seedUser.role === 'admin');
-            if (!isAdmin) { // Don't overwrite the admin from local storage
-                 userMap.set(user.username, user);
-            }
-        });
+        const finalUsers = Array.from(userMap.values());
         
-        const adminUser = seedUsers.find(u => u.role === 'admin')!;
-        userMap.set(adminUser.username, adminUser); // Always ensure admin is correct from seed
-
-        savedState.users = Array.from(userMap.values());
-
-        // Make sure current user in state is the full, correct user object.
-        if (savedState.currentUser) {
-          savedState.currentUser = savedState.users.find((u: User) => u.username === savedState.currentUser.username) || null;
+        loadedState.users = finalUsers;
+        if (savedPartialState.currentUser) {
+          loadedState.currentUser = finalUsers.find((u: User) => u.username === savedPartialState.currentUser.username) || null;
+        } else {
+          loadedState.currentUser = null;
         }
 
-        loadedState = savedState;
-      } else {
-        loadedState = seedData;
       }
       
       dispatch({ type: 'INITIALIZE_STATE', payload: loadedState });
@@ -201,7 +189,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!state.isLoading) {
       try {
-        const stateToSave = { ...state, isLoading: undefined };
+        // Only save users and currentUser to localStorage
+        const stateToSave = { 
+            users: state.users,
+            currentUser: state.currentUser,
+        };
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
       } catch (error) {
         console.error("Failed to save state to localStorage", error);
