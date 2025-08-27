@@ -14,7 +14,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { formatDistanceToNow } from 'date-fns';
-import { MapPin, PlusCircle, Check, Users } from 'lucide-react';
+import { MapPin, PlusCircle, Check, Users, MoreHorizontal, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { LinkifiedText } from '@/components/linkified-text';
 import Link from 'next/link';
@@ -24,7 +24,56 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
+
+function DeleteHotspotAlert({ hotspotId }: { hotspotId: string }) {
+    const { dispatch } = useAuth();
+    const { toast } = useToast();
+    const [isOpen, setIsOpen] = useState(false);
+
+    const handleDelete = () => {
+        dispatch({ type: 'DELETE_HOTSPOT', payload: { hotspotId } });
+        toast({ title: "Hotspot deleted" });
+        setIsOpen(false);
+    };
+
+    return (
+        <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+            <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setIsOpen(true); }} className="text-destructive focus:text-destructive focus:bg-destructive/10">
+                <Trash2 className="mr-2 h-4 w-4" />
+                <span>Delete</span>
+            </DropdownMenuItem>
+             <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete this hotspot.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    );
+}
 
 const hotspotSchema = z.object({
   location: z.string().min(1, 'Location is required'),
@@ -75,7 +124,7 @@ function AttendeeAvatars({ usernames }: { usernames: string[] }) {
 
 export default function HotspotPage() {
   const { state, dispatch } = useAuth();
-  const { user, users, hotspots } = state;
+  const { currentUser: user, users, hotspots } = state;
   const { toast } = useToast();
   
   const sortedHotspots = [...hotspots].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -132,53 +181,56 @@ export default function HotspotPage() {
           <h1 className="text-4xl font-headline font-bold">Hotspot</h1>
           <p className="text-muted-foreground">Share your location or future plans.</p>
         </div>
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><PlusCircle /> Create Hotspot</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="location"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Location</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g., Downtown Cafe" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Textarea placeholder="e.g., Grabbing coffee around 3 PM, anyone join?" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" className="w-full">Share</Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
+        {user && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><PlusCircle /> Create Hotspot</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="location"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Location</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g., Downtown Cafe" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                          <Textarea placeholder="e.g., Grabbing coffee around 3 PM, anyone join?" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button type="submit" className="w-full">Share</Button>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       <div className="md:col-span-2 space-y-6">
         {sortedHotspots.length > 0 ? (
           sortedHotspots.map((hotspot) => {
             const hasJoined = user ? hotspot.attendees?.includes(user.username) : false;
+            const isModerator = canModerate(hotspot.author);
             return (
                 <Card key={hotspot.id} className="flex flex-col">
-                    <div className="flex gap-4 p-4">
+                    <div className="flex gap-4 p-4 items-start">
                         <Avatar className="mt-1">
                             <AvatarImage src={getUserAvatar(hotspot.author)} data-ai-hint="profile picture" />
                             <AvatarFallback>{hotspot.author.charAt(0).toUpperCase()}</AvatarFallback>
@@ -187,7 +239,7 @@ export default function HotspotPage() {
                         <CardHeader className="p-0 mb-2">
                             <CardTitle className="text-lg flex items-center gap-2"><MapPin className="h-5 w-5 text-primary" />{hotspot.location}</CardTitle>
                             <p className="text-sm text-muted-foreground">
-                                Shared by <span className="font-medium text-foreground">{hotspot.author}</span>
+                                Shared by <Link href={`/profile/${hotspot.author}`} className="font-medium text-foreground hover:underline">{hotspot.author}</Link>
                                 {' '}&bull;{' '}
                                 {formatDistanceToNow(new Date(hotspot.createdAt), { addSuffix: true })}
                             </p>
@@ -196,8 +248,20 @@ export default function HotspotPage() {
                             <p className="text-muted-foreground"><LinkifiedText text={hotspot.description} /></p>
                         </CardContent>
                         </div>
+                         {isModerator && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DeleteHotspotAlert hotspotId={hotspot.id} />
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
                     </div>
-                    <CardFooter className="p-4 pt-2 flex justify-between items-center">
+                    <CardFooter className="p-4 pt-2 flex justify-between items-center bg-muted/50">
                         <AttendeeAvatars usernames={hotspot.attendees || []} />
                          <Button onClick={() => handleAttend(hotspot.id)} disabled={!user} className="ml-auto" variant={hasJoined ? "outline" : "default"}>
                             {hasJoined ? (

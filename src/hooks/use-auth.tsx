@@ -1,8 +1,8 @@
 
 "use client";
 
-import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
-import type { User, Post, Hotspot, Message } from '@/lib/types';
+import React, { createContext, useContext, useReducer, useEffect, ReactNode, useMemo, useCallback } from 'react';
+import type { User, Post, Hotspot, Message, Conversation } from '@/lib/types';
 import { seedData, seedUsers } from '@/lib/seed-data';
 
 const APP_STATE_KEY = 'flare-app-state';
@@ -29,6 +29,7 @@ type Action =
   | { type: 'DELETE_POST'; payload: { postId: string } }
   | { type: 'LIKE_POST'; payload: { postId: string; username: string } }
   | { type: 'ADD_HOTSPOT'; payload: { hotspot: Hotspot } }
+  | { type: 'DELETE_HOTSPOT'; payload: { hotspotId: string } }
   | { type: 'TOGGLE_HOTSPOT_ATTENDANCE'; payload: { hotspotId: string, username: string } }
   | { type: 'ADD_MESSAGE'; payload: { message: Message } }
   | { type: 'MARK_CONVERSATION_AS_READ'; payload: { participantUsername: string, currentUsername: string } };
@@ -55,7 +56,6 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
     case 'DELETE_USER': {
         const { username } = action.payload;
         if (state.currentUser?.username === username && state.currentUser?.role !== 'admin') {
-            // Admin cannot delete themselves
             return state;
         }
         return {
@@ -94,6 +94,8 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
         };
     case 'ADD_HOTSPOT':
       return { ...state, hotspots: [action.payload.hotspot, ...state.hotspots] };
+    case 'DELETE_HOTSPOT':
+        return { ...state, hotspots: state.posts.filter(p => p.id !== action.payload.hotspotId) };
     case 'TOGGLE_HOTSPOT_ATTENDANCE':
         return {
             ...state,
@@ -149,34 +151,50 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     try {
       const savedStateJSON = localStorage.getItem(APP_STATE_KEY);
+      let loadedState: Partial<AuthState>;
+
       if (savedStateJSON) {
         const savedState = JSON.parse(savedStateJSON);
+        // Ensure users array exists
+        savedState.users = savedState.users || [];
         
-        // This is the important fix: Ensure admin user from seed data is always correctly merged.
-        const adminUser = seedUsers.find(u => u.role === 'admin');
-        if (adminUser) {
-            const savedAdmin = savedState.users.find((u: User) => u.username === adminUser.username);
-            if (savedAdmin) {
-                // If admin exists in saved state, ensure their role and password from seed are preserved.
-                Object.assign(savedAdmin, adminUser);
-            } else {
-                // If admin is not in saved state for some reason, add them.
-                savedState.users.push(adminUser);
+        // Merge seed users with saved users, giving precedence to saved users
+        // but ensuring the admin user from seed is always present and correct.
+        const userMap = new Map<string, User>();
+        
+        // First, add all seed users to the map.
+        seedUsers.forEach(user => userMap.set(user.username, user));
+        
+        // Then, overwrite with any saved users. This preserves user-created accounts
+        // and any updates to seed users, but if a seed user was deleted, they'll reappear.
+        // We always ensure the admin account has the correct seeded data.
+        savedState.users.forEach((user: User) => {
+            const isAdmin = seedUsers.some(seedUser => seedUser.username === user.username && seedUser.role === 'admin');
+            if (!isAdmin) { // Don't overwrite the admin from local storage
+                 userMap.set(user.username, user);
             }
-        }
+        });
         
-        // Make sure current user in state is the full, combined user object, especially if it's the admin.
+        const adminUser = seedUsers.find(u => u.role === 'admin')!;
+        userMap.set(adminUser.username, adminUser); // Always ensure admin is correct from seed
+
+        savedState.users = Array.from(userMap.values());
+
+        // Make sure current user in state is the full, correct user object.
         if (savedState.currentUser) {
           savedState.currentUser = savedState.users.find((u: User) => u.username === savedState.currentUser.username) || null;
         }
 
-        dispatch({ type: 'INITIALIZE_STATE', payload: savedState });
+        loadedState = savedState;
       } else {
-        dispatch({ type: 'INITIALIZE_STATE', payload: { ...seedData } });
+        loadedState = seedData;
       }
+      
+      dispatch({ type: 'INITIALIZE_STATE', payload: loadedState });
+
     } catch (error) {
       console.error("Failed to process state from localStorage", error);
-      dispatch({ type: 'INITIALIZE_STATE', payload: { ...seedData } });
+      dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
     }
   }, []);
 
@@ -190,8 +208,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
     }
   }, [state]);
+  
+  const contextValue = useMemo(() => ({ state, dispatch }), [state, dispatch]);
 
-  return <AuthContext.Provider value={{ state, dispatch }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 };
 
 // 6. useAuth hook
