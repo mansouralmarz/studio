@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAuth } from "@/hooks/use-auth";
@@ -9,7 +10,9 @@ export function AuthenticatedLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { state } = useAuth();
+  const { currentUser, isLoading } = state;
+  const isAuthenticated = !!currentUser;
   const router = useRouter();
   const [isVerified, setIsVerified] = useState(false);
 
