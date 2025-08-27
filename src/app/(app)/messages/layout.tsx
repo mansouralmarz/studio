@@ -51,12 +51,12 @@ function ConversationList({ conversations, unreadCounts }: { conversations: Conv
                         >
                             <Avatar className={cn("h-12 w-12", isUnread && "border-2 border-primary")}>
                                 <AvatarImage src={convo.participant.profilePictures?.[0]} />
-                                <AvatarFallback>{convo.participant.username.charAt(0).toUpperCase()}</AvatarFallback>
+                                <AvatarFallback>{convo.participant.name?.charAt(0).toUpperCase() || convo.participant.username.charAt(0).toUpperCase()}</AvatarFallback>
                             </Avatar>
                             <div className="flex-1 truncate">
                                 <div className="flex justify-between items-center">
                                     <p className={cn("font-bold", isActive ? "text-primary" : "text-foreground")}>
-                                        {convo.participant.username}
+                                        {convo.participant.name || convo.participant.username}
                                     </p>
                                     {isUnread && (
                                         <Badge variant="default" className="h-5 px-2 text-xs">

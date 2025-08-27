@@ -4,6 +4,7 @@ import type { User, Post, Hotspot, Message } from '@/lib/types';
 export const seedUsers: User[] = [
   {
     username: "Donotfuckingtrashthis",
+    name: "Admin",
     password: "DiD$Ijust/FuckingDo.This?!",
     bio: "Administrator",
     description: "This is the primary administrator account.",
@@ -12,6 +13,7 @@ export const seedUsers: User[] = [
   },
   {
     username: "aurora",
+    name: "Aurora",
     password: "password123",
     bio: "Chasing the digital light.",
     description: "Digital artist and photographer exploring the intersection of technology and nature. My work aims to capture the fleeting moments of beauty in everyday life. Always looking for inspiration in unexpected places. Let's connect and create something beautiful together.",
@@ -24,6 +26,7 @@ export const seedUsers: User[] = [
   },
   {
     username: "neo",
+    name: "Neo",
     password: "password123",
     bio: "Architect of virtual worlds.",
     description: "Software developer by day, dreamer by night. I'm passionate about building immersive experiences and pushing the boundaries of what's possible with code. Currently fascinated by decentralized systems and the future of the web.",
@@ -34,6 +37,7 @@ export const seedUsers: User[] = [
   },
   {
     username: "luna",
+    name: "Luna",
     password: "password123",
     bio: "Curator of sounds and stories.",
     description: "Musician, writer, and avid vinyl collector. I believe every song has a story and every story has a rhythm. You can usually find me in a quiet corner with a book or in a loud room with a guitar.",
@@ -45,6 +49,7 @@ export const seedUsers: User[] = [
   },
   {
     username: "rex",
+    name: "Rex",
     password: "password123",
     bio: "Life is an adventure.",
     description: "Professional thrill-seeker and photographer. I travel the world to capture its raw beauty, from towering mountains to bustling cityscapes. My goal is to inspire others to step out of their comfort zone and explore. Not all who wander are lost.",

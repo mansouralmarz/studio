@@ -22,6 +22,7 @@ import { ArrowRight } from "lucide-react";
 import { User } from "@/lib/types";
 
 const formSchema = z.object({
+  name: z.string().min(1, { message: "Name is required." }),
   username: z.string().min(3, { message: "Username must be at least 3 characters." }).max(20),
   password: z.string().min(6, { message: "Password must be at least 6 characters." }),
 });
@@ -35,6 +36,7 @@ export function SignUpForm() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      name: "",
       username: "",
       password: "",
     },
@@ -54,6 +56,7 @@ export function SignUpForm() {
     }
     
     const newUser: User = { 
+        name: values.name,
         username: values.username, 
         password: values.password, 
         bio: '', 
@@ -73,6 +76,19 @@ export function SignUpForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Name</FormLabel>
+              <FormControl>
+                <Input placeholder="your_name" {...field} disabled={isLoading} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         <FormField
           control={form.control}
           name="username"

@@ -103,12 +103,12 @@ function AttendeeAvatars({ usernames }: { usernames: string[] }) {
                                     <Link href={`/profile/${username}`}>
                                         <Avatar className="h-7 w-7 border-2 border-background">
                                             <AvatarImage src={user.profilePictures?.[0]} data-ai-hint="profile picture" />
-                                            <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+                                            <AvatarFallback>{user.name?.charAt(0).toUpperCase() || user.username.charAt(0).toUpperCase()}</AvatarFallback>
                                         </Avatar>
                                     </Link>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>{username}</p>
+                                    <p>{user.name || user.username}</p>
                                 </TooltipContent>
                             </Tooltip>
                         )
@@ -163,9 +163,8 @@ export default function HotspotPage() {
     }
   }
 
-  const getUserAvatar = (username: string) => {
-    const hotspotAuthor = users.find(u => u.username === username);
-    return hotspotAuthor?.profilePictures?.[0] ?? "";
+  const getUser = (username: string) => {
+    return users.find(u => u.username === username);
   }
   
   const canModerate = (authorUsername: string) => {
@@ -228,18 +227,23 @@ export default function HotspotPage() {
           sortedHotspots.map((hotspot) => {
             const hasJoined = user ? hotspot.attendees?.includes(user.username) : false;
             const isModerator = canModerate(hotspot.author);
+            const authorUser = getUser(hotspot.author);
+            if (!authorUser) return null;
+
             return (
                 <Card key={hotspot.id} className="flex flex-col">
                     <div className="flex gap-4 p-4 items-start">
-                        <Avatar className="mt-1">
-                            <AvatarImage src={getUserAvatar(hotspot.author)} data-ai-hint="profile picture" />
-                            <AvatarFallback>{hotspot.author.charAt(0).toUpperCase()}</AvatarFallback>
-                        </Avatar>
+                        <Link href={`/profile/${authorUser.username}`}>
+                            <Avatar className="mt-1">
+                                <AvatarImage src={authorUser.profilePictures?.[0]} data-ai-hint="profile picture" />
+                                <AvatarFallback>{authorUser.name?.charAt(0).toUpperCase() || authorUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                        </Link>
                         <div className="flex-grow">
                         <CardHeader className="p-0 mb-2">
                             <CardTitle className="text-lg flex items-center gap-2"><MapPin className="h-5 w-5 text-primary" />{hotspot.location}</CardTitle>
                             <p className="text-sm text-muted-foreground">
-                                Shared by <Link href={`/profile/${hotspot.author}`} className="font-medium text-foreground hover:underline">{hotspot.author}</Link>
+                                Shared by <Link href={`/profile/${authorUser.username}`} className="font-medium text-foreground hover:underline">{authorUser.name || authorUser.username}</Link>
                                 {' '}&bull;{' '}
                                 {formatDistanceToNow(new Date(hotspot.createdAt), { addSuffix: true })}
                             </p>

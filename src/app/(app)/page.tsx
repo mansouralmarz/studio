@@ -3,7 +3,7 @@
 
 import { useState, ChangeEvent, useRef, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import type { Post } from "@/lib/types";
+import type { Post, User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -39,6 +39,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { LinkifiedText } from "@/components/linkified-text";
+import Link from 'next/link';
 
 
 function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost: Post) => void }) {
@@ -185,7 +186,7 @@ function ReplyForm({ postId, onReply }: { postId: string, onReply: () => void })
         <div className="flex gap-4 mt-4">
             <Avatar className="h-9 w-9">
               <AvatarImage src={user?.profilePictures?.[0]} data-ai-hint="profile picture" />
-              <AvatarFallback>{user?.username.charAt(0).toUpperCase()}</AvatarFallback>
+              <AvatarFallback>{user?.name?.charAt(0).toUpperCase() || user?.username.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="w-full space-y-2">
               <Textarea
@@ -211,6 +212,8 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
     const [replies, setReplies] = useState<Post[]>([]);
     const [showReplyForm, setShowReplyForm] = useState(false);
     
+    const postAuthor = users.find(u => u.username === post.author);
+
     const canModerate = (authorUsername: string) => {
         if (!user) return false;
         if (user.role === 'admin') return true;
@@ -219,10 +222,9 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
     const isModerator = canModerate(post.author);
 
     const hasLiked = user ? post.likes?.includes(user.username) : false;
-
-    const getUserAvatar = (username: string) => {
-        const postAuthor = users.find(u => u.username === username);
-        return postAuthor?.profilePictures?.[0] ?? "";
+    
+    const getUser = (username: string): User | undefined => {
+        return users.find(u => u.username === username);
     };
 
     const fetchReplies = () => {
@@ -250,19 +252,29 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
         });
     }
 
+    if (!postAuthor) return null;
+
     return (
          <Card>
             <CardHeader className="p-4">
             <div className="flex items-center gap-3">
-                <Avatar>
-                <AvatarImage src={getUserAvatar(post.author)} data-ai-hint="profile picture"/>
-                <AvatarFallback>{post.author.charAt(0).toUpperCase()}</AvatarFallback>
-                </Avatar>
+                <Link href={`/profile/${postAuthor.username}`}>
+                    <Avatar>
+                        <AvatarImage src={postAuthor.profilePictures?.[0]} data-ai-hint="profile picture"/>
+                        <AvatarFallback>{postAuthor.name?.charAt(0).toUpperCase() || postAuthor.username.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                </Link>
                 <div className="flex-grow">
-                <p className="font-bold">{post.author}</p>
-                <p className="text-sm text-muted-foreground">
-                    {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}
-                </p>
+                    <Link href={`/profile/${postAuthor.username}`} className="font-bold hover:underline">
+                        {postAuthor.name || postAuthor.username}
+                    </Link>
+                    <p className="text-sm text-muted-foreground">
+                        <Link href={`/profile/${postAuthor.username}`}>
+                            @{postAuthor.username}
+                        </Link>
+                        {' '}&bull;{' '}
+                        {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}
+                    </p>
                 </div>
                 {isModerator && (
                 <DropdownMenu>
@@ -320,23 +332,29 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
                     {showReplyForm && <ReplyForm postId={post.id} onReply={handleReplySuccess} />}
                     {replies.length > 0 && (
                         <div className="space-y-3 mt-4 ml-4 pl-4 border-l">
-                            {replies.map(reply => (
-                                <div key={reply.id} className="flex gap-3">
-                                    <Avatar className="h-8 w-8">
-                                        <AvatarImage src={getUserAvatar(reply.author)} data-ai-hint="profile picture" />
-                                        <AvatarFallback>{reply.author.charAt(0).toUpperCase()}</AvatarFallback>
-                                    </Avatar>
-                                    <div className="bg-muted rounded-lg p-3 flex-1">
-                                        <div className="flex items-baseline gap-2">
-                                            <p className="font-bold text-sm">{reply.author}</p>
-                                             <p className="text-xs text-muted-foreground">
-                                                {formatDistanceToNow(new Date(reply.createdAt), { addSuffix: true })}
-                                            </p>
+                            {replies.map(reply => {
+                                const replyAuthor = getUser(reply.author);
+                                if (!replyAuthor) return null;
+                                return (
+                                    <div key={reply.id} className="flex gap-3">
+                                        <Link href={`/profile/${replyAuthor.username}`}>
+                                            <Avatar className="h-8 w-8">
+                                                <AvatarImage src={replyAuthor.profilePictures?.[0]} data-ai-hint="profile picture" />
+                                                <AvatarFallback>{replyAuthor.name?.charAt(0).toUpperCase() || replyAuthor.username.charAt(0).toUpperCase()}</AvatarFallback>
+                                            </Avatar>
+                                        </Link>
+                                        <div className="bg-muted rounded-lg p-3 flex-1">
+                                            <div className="flex items-baseline gap-2">
+                                                <Link href={`/profile/${replyAuthor.username}`} className="font-bold text-sm hover:underline">{replyAuthor.name || replyAuthor.username}</Link>
+                                                 <p className="text-xs text-muted-foreground">
+                                                    {formatDistanceToNow(new Date(reply.createdAt), { addSuffix: true })}
+                                                </p>
+                                            </div>
+                                            <p className="text-sm mt-1"><LinkifiedText text={reply.text} /></p>
                                         </div>
-                                        <p className="text-sm mt-1"><LinkifiedText text={reply.text} /></p>
                                     </div>
-                                </div>
-                            ))}
+                                )
+                            })}
                         </div>
                     )}
                  </div>
@@ -498,7 +516,7 @@ export default function FeedPage() {
           <div className="flex gap-4">
             <Avatar>
               <AvatarImage src={user?.profilePictures?.[0]} data-ai-hint="profile picture" />
-              <AvatarFallback>{user?.username.charAt(0).toUpperCase()}</AvatarFallback>
+              <AvatarFallback>{user?.name?.charAt(0).toUpperCase() || user?.username.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <CreatePostForm onPost={handlePostCreated} />
           </div>

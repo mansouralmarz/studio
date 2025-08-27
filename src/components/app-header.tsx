@@ -106,12 +106,12 @@ export function AppHeader() {
                                 alt={user.username}
                                 data-ai-hint="profile picture"
                                 />
-                                <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+                                <AvatarFallback>{user.name?.charAt(0).toUpperCase() || user.username.charAt(0).toUpperCase()}</AvatarFallback>
                             </Avatar>
                         </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                        <DropdownMenuLabel>Hi, {user.name || user.username}!</DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem asChild>
                             <Link href={`/profile/${user.username}`}>Profile</Link>

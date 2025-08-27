@@ -17,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 
 function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedUser: User) => void }) {
+    const [name, setName] = useState(user.name || "");
     const [bio, setBio] = useState(user.bio || "");
     const [description, setDescription] = useState(user.description || "");
     const [pictures, setPictures] = useState(user.profilePictures || [""]);
@@ -47,6 +48,7 @@ function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedU
     const handleSave = () => {
         const updatedUser = { 
             ...user, 
+            name,
             bio, 
             description, 
             profilePictures: pictures.filter(p => p && p.trim() !== '') 
@@ -70,6 +72,10 @@ function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedU
                     <DialogTitle>Edit Profile</DialogTitle>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
+                    <div className="grid gap-2">
+                        <Label htmlFor="name">Name</Label>
+                        <Input id="name" value={name} onChange={e => setName(e.target.value)} placeholder="Your display name" />
+                    </div>
                     <div className="grid gap-2">
                         <Label htmlFor="bio">Bio</Label>
                         <Input id="bio" value={bio} onChange={e => setBio(e.target.value)} placeholder="A short bio" />
@@ -157,7 +163,8 @@ export default function ProfilePage() {
                         </div>
                     )}
                     <div className="text-center space-y-2">
-                         <h1 className="text-4xl font-headline font-bold">{profileUser.username}</h1>
+                         <h1 className="text-4xl font-headline font-bold">{profileUser.name || profileUser.username}</h1>
+                         <p className="text-muted-foreground">@{profileUser.username}</p>
                          <p className="text-muted-foreground text-lg">{profileUser.bio}</p>
                     </div>
                     {isOwnProfile ? (

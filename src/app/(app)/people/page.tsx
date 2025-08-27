@@ -88,7 +88,7 @@ function ActivePeopleSection({ participants }: { participants: User[] }) {
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
                                 <CardContent className="p-4 flex flex-col justify-end h-full relative text-white">
                                     <div className="space-y-1">
-                                        <h3 className="font-bold text-lg font-headline drop-shadow-md">{participant.username}</h3>
+                                        <h3 className="font-bold text-lg font-headline drop-shadow-md">{participant.name || participant.username}</h3>
                                         {participant.bio && (
                                             <p className="text-sm text-white/80 line-clamp-2 drop-shadow-sm">{participant.bio}</p>
                                         )}
@@ -117,7 +117,8 @@ export default function PeoplePage() {
 
   const filteredUsers = useMemo(() => {
     return users.filter(user => 
-        user.username.toLowerCase().includes(searchTerm.toLowerCase())
+        user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.name?.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [users, searchTerm]);
   

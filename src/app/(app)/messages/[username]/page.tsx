@@ -144,10 +144,10 @@ export default function ConversationPage() {
                 <Link href={`/profile/${participant.username}`}>
                     <Avatar>
                         <AvatarImage src={participant.profilePictures?.[0]} />
-                        <AvatarFallback>{participant.username.charAt(0).toUpperCase()}</AvatarFallback>
+                        <AvatarFallback>{participant.name?.charAt(0).toUpperCase() || participant.username.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                 </Link>
-                <h3 className="font-bold text-lg">{participant.username}</h3>
+                <h3 className="font-bold text-lg">{participant.name || participant.username}</h3>
             </header>
 
             {/* Messages */}
@@ -155,6 +155,7 @@ export default function ConversationPage() {
                  <div className="space-y-4">
                     {messages.map((msg) => {
                         const isSentByCurrentUser = msg.from === currentUser.username;
+                        const sender = isSentByCurrentUser ? currentUser : participant;
                         return (
                         <div
                             key={msg.id}
@@ -164,8 +165,8 @@ export default function ConversationPage() {
                             )}
                         >
                             <Avatar className="h-8 w-8 self-end">
-                                <AvatarImage src={isSentByCurrentUser ? currentUser.profilePictures?.[0] : participant.profilePictures?.[0]} />
-                                <AvatarFallback>{msg.from.charAt(0).toUpperCase()}</AvatarFallback>
+                                <AvatarImage src={sender.profilePictures?.[0]} />
+                                <AvatarFallback>{sender.name?.charAt(0).toUpperCase() || sender.username.charAt(0).toUpperCase()}</AvatarFallback>
                             </Avatar>
                             <div
                                 className={cn(
