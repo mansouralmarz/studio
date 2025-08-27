@@ -82,6 +82,9 @@ function ConversationList({ conversations }: { conversations: Conversation[] }) 
 export default function MessagesLayout({ children }: { children: React.ReactNode }) {
     const { state } = useAuth();
     const { currentUser, messages, users } = state;
+    const pathname = usePathname();
+
+    const isConversationPage = /^\/messages\/[^/]+$/.test(pathname);
 
     const conversationList = useMemo((): Conversation[] => {
         if (!currentUser) return [];
@@ -107,13 +110,13 @@ export default function MessagesLayout({ children }: { children: React.ReactNode
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 h-[calc(100vh-8rem)]">
-            <aside className="hidden md:flex flex-col border-r">
+            <aside className={cn("flex-col border-r", isConversationPage ? "hidden md:flex" : "flex")}>
                 <div className="p-4 border-b">
                     <h2 className="text-2xl font-headline font-bold">Messages</h2>
                 </div>
                 <ConversationList conversations={conversationList} />
             </aside>
-            <main className="md:col-span-2 lg:col-span-3 bg-muted/30">
+            <main className={cn("md:col-span-2 lg:col-span-3 bg-muted/30", isConversationPage ? "block" : "hidden md:block")}>
                 {children}
             </main>
         </div>
