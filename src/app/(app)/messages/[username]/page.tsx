@@ -31,8 +31,8 @@ export default function ConversationPage() {
     const [messages, setMessages] = useState<Message[]>([]);
     const [newMessage, setNewMessage] = useState("");
     const [participant, setParticipant] = useState<User | null>(null);
-
     const scrollAreaRef = useRef<HTMLDivElement>(null);
+    const viewportRef = useRef<HTMLDivElement>(null);
 
      useEffect(() => {
         const otherUser = getUser(username);
@@ -52,11 +52,8 @@ export default function ConversationPage() {
 
     useEffect(() => {
         // Scroll to bottom when messages change
-        if (scrollAreaRef.current) {
-            const scrollableView = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
-            if (scrollableView) {
-                scrollableView.scrollTo({ top: scrollableView.scrollHeight, behavior: 'smooth' });
-            }
+        if (viewportRef.current) {
+            viewportRef.current.scrollTo({ top: viewportRef.current.scrollHeight, behavior: 'smooth' });
         }
     }, [messages]);
 
