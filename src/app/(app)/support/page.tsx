@@ -58,7 +58,7 @@ export default function SupportPage() {
                 </div>
                 <CardTitle>Contact Support</CardTitle>
                 <CardDescription>
-                    If you have any questions or need to report an issue, please contact the administrator.
+                    Report your shit to me. I am one of the people here. If i am awake and aware I will work on it.
                 </CardDescription>
             </CardHeader>
             <CardContent className="text-center">
