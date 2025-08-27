@@ -1,8 +1,8 @@
 
 "use client";
 
+import React, { useState, useEffect } from "react";
 import { AuthProvider } from "@/hooks/use-auth";
-import { useState, useEffect } from "react";
 import { GatekeeperForm } from "./gatekeeper-form";
 
 
