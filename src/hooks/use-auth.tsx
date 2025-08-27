@@ -183,6 +183,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (savedPartialState.currentUser) {
           loadedState.currentUser = finalUsers.find((u: User) => u.username === savedPartialState.currentUser.username) || null;
         }
+
+        // Also load messages from the saved state if they exist
+        if (savedPartialState.messages) {
+            loadedState.messages = savedPartialState.messages;
+        }
       }
       
       dispatch({ type: 'INITIALIZE_STATE', payload: loadedState });
@@ -200,13 +205,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const stateToSave = { 
             users: state.users,
             currentUser: state.currentUser,
+            messages: state.messages, // Persist messages through the session
         };
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
       } catch (error) {
         console.error("Failed to save state to localStorage", error);
       }
     }
-  }, [state.users, state.currentUser, state.isLoading]);
+  }, [state.users, state.currentUser, state.messages, state.isLoading]);
   
   const contextValue = useMemo(() => ({ state, dispatch }), [state, dispatch]);
 
@@ -221,5 +227,3 @@ export const useAuth = () => {
   }
   return context;
 };
-
-    
