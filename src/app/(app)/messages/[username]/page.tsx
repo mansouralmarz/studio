@@ -17,6 +17,27 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 
 
+function ImagePreviewModal({ imageUrl, onClose }: { imageUrl: string; onClose: () => void }) {
+    return (
+        <div 
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm"
+            onClick={onClose}
+        >
+            <div className="relative max-w-4xl max-h-[80vh] w-full h-full" onClick={(e) => e.stopPropagation()}>
+                 <Image src={imageUrl} alt="Expanded view" layout="fill" objectFit="contain" />
+            </div>
+            <Button
+                variant="ghost"
+                size="icon"
+                className="absolute top-4 right-4 h-10 w-10 text-white hover:text-white hover:bg-white/20"
+                onClick={onClose}
+            >
+                <X className="h-6 w-6" />
+            </Button>
+        </div>
+    );
+}
+
 export default function ConversationPage() {
     const params = useParams();
     const router = useRouter();
@@ -28,6 +49,7 @@ export default function ConversationPage() {
     const [newMessageText, setNewMessageText] = useState("");
     const [imageUri, setImageUri] = useState<string | null>(null);
     const [participant, setParticipant] = useState<User | null>(null);
+    const [expandedImageUrl, setExpandedImageUrl] = useState<string | null>(null);
     const viewportRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { toast } = useToast();
@@ -113,6 +135,7 @@ export default function ConversationPage() {
 
     return (
         <div className="flex flex-col h-full max-h-[calc(100vh-8rem)]">
+            {expandedImageUrl && <ImagePreviewModal imageUrl={expandedImageUrl} onClose={() => setExpandedImageUrl(null)} />}
             {/* Header */}
             <header className="flex items-center gap-4 p-3 border-b bg-background">
                 <Button variant="ghost" size="icon" className="md:hidden" onClick={() => router.push('/messages')}>
@@ -146,19 +169,28 @@ export default function ConversationPage() {
                             </Avatar>
                             <div
                                 className={cn(
-                                 "rounded-lg text-sm max-w-sm sm:max-w-md p-3",
+                                 "rounded-lg text-sm max-w-sm sm:max-w-md",
                                  isSentByCurrentUser
                                      ? "bg-primary text-primary-foreground rounded-br-none"
-                                     : "bg-card text-card-foreground rounded-bl-none"
+                                     : "bg-card text-card-foreground rounded-bl-none",
+                                 msg.text && msg.imageUrl ? "p-2" : "p-0"
                                 )}
                             >
                                 {msg.imageUrl && (
-                                    <div className="relative aspect-video w-64 rounded-md overflow-hidden border">
+                                    <div 
+                                        className="relative aspect-video w-64 rounded-md overflow-hidden border cursor-pointer"
+                                        onClick={() => setExpandedImageUrl(msg.imageUrl!)}
+                                    >
                                         <Image src={msg.imageUrl} alt="Sent image" fill objectFit="cover" data-ai-hint="message image" />
                                     </div>
                                 )}
                                 {msg.text && (
-                                    <p className={cn("whitespace-pre-wrap", msg.imageUrl && "mt-2")}>{msg.text}</p>
+                                    <p className={cn(
+                                        "whitespace-pre-wrap p-2",
+                                        msg.imageUrl && "mt-2"
+                                    )}>
+                                        {msg.text}
+                                    </p>
                                 )}
                             </div>
                         </div>
