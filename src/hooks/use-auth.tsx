@@ -18,7 +18,7 @@ interface AuthState {
 }
 
 type Action =
-  | { type: 'INITIALIZE_STATE'; payload: Partial<AuthState> }
+  | { type: 'INITIALIZE_STATE'; payload: AuthState }
   | { type: 'LOGIN_SUCCESS'; payload: { user: User } }
   | { type: 'LOGOUT' }
   | { type: 'SIGNUP_SUCCESS'; payload: { user: User } }
@@ -38,7 +38,7 @@ type Action =
 const authReducer = (state: AuthState, action: Action): AuthState => {
   switch (action.type) {
     case 'INITIALIZE_STATE':
-      return { ...state, ...action.payload, isLoading: false };
+      return action.payload;
     case 'LOGIN_SUCCESS':
       return { ...state, currentUser: action.payload.user, isLoading: false };
     case 'LOGOUT':
@@ -151,38 +151,41 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     try {
       const savedStateJSON = localStorage.getItem(APP_STATE_KEY);
-      let loadedState: Partial<AuthState> = seedData;
+      // Start with all seed data as the base
+      const loadedState: AuthState = { ...seedData, currentUser: null, isLoading: false };
 
       if (savedStateJSON) {
         const savedPartialState = JSON.parse(savedStateJSON);
         
         const userMap = new Map<string, User>();
+        // 1. Load seed users first
         seedUsers.forEach(user => userMap.set(user.username, user));
+        // 2. Overwrite with saved users
         if (savedPartialState.users) {
             savedPartialState.users.forEach((user: User) => {
-                // Don't allow overwriting seed admin from storage if it exists
-                if (user.username !== 'Donotfuckingtrashthis') {
-                    userMap.set(user.username, user);
-                }
+                userMap.set(user.username, user);
             });
         }
-        
+        // 3. Ensure admin user is always pristine from seed data
+        const adminUser = seedUsers.find(u => u.role === 'admin');
+        if (adminUser) {
+            userMap.set(adminUser.username, adminUser);
+        }
+
         const finalUsers = Array.from(userMap.values());
         
         loadedState.users = finalUsers;
+        // Restore current user if they exist in the final user list
         if (savedPartialState.currentUser) {
           loadedState.currentUser = finalUsers.find((u: User) => u.username === savedPartialState.currentUser.username) || null;
-        } else {
-          loadedState.currentUser = null;
         }
-
       }
       
       dispatch({ type: 'INITIALIZE_STATE', payload: loadedState });
 
     } catch (error) {
       console.error("Failed to process state from localStorage", error);
-      dispatch({ type: 'INITIALIZE_STATE', payload: seedData });
+      dispatch({ type: 'INITIALIZE_STATE', payload: { ...seedData, currentUser: null, isLoading: false } });
     }
   }, []);
 
@@ -199,7 +202,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         console.error("Failed to save state to localStorage", error);
       }
     }
-  }, [state]);
+  }, [state.users, state.currentUser, state.isLoading]);
   
   const contextValue = useMemo(() => ({ state, dispatch }), [state, dispatch]);
 
