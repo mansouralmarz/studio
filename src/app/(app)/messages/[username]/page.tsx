@@ -137,14 +137,17 @@ export default function ConversationPage() {
                             </Avatar>
                             <div
                                 className={cn(
-                                 "rounded-lg p-3 text-sm space-y-2",
+                                 "rounded-lg p-3 text-sm",
                                  isSentByCurrentUser
                                      ? "bg-primary text-primary-foreground rounded-br-none"
                                      : "bg-card text-card-foreground rounded-bl-none"
                                 )}
                             >
                                 {msg.imageUrl && (
-                                    <div className="relative aspect-square rounded-md overflow-hidden max-w-xs">
+                                    <div className={cn(
+                                        "relative aspect-square rounded-md overflow-hidden max-w-xs",
+                                        msg.text && "mb-2" // Add margin bottom if there's text as well
+                                    )}>
                                         <Image src={msg.imageUrl} alt="Sent image" fill className="object-cover" />
                                     </div>
                                 )}
