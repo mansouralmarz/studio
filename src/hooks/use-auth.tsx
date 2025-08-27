@@ -14,7 +14,6 @@ interface AuthState {
   hotspots: Hotspot[];
   messages: Message[];
   currentUser: User | null;
-  isAuthenticated: boolean;
   isLoading: boolean;
 }
 
@@ -40,17 +39,11 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
     case 'INITIALIZE_STATE':
       return { ...state, ...action.payload, isLoading: false };
     case 'LOGIN_SUCCESS':
-        const userInState = state.users.find(u => u.username === action.payload.user.username);
-        if (userInState) {
-            const users = state.users.map(u => u.username === action.payload.user.username ? action.payload.user : u);
-            return { ...state, users, currentUser: action.payload.user, isAuthenticated: true };
-        }
-        return { ...state, users: [...state.users, action.payload.user], currentUser: action.payload.user, isAuthenticated: true };
+      return { ...state, currentUser: action.payload.user, isLoading: false };
     case 'LOGOUT':
-      return { ...state, currentUser: null, isAuthenticated: false };
+      return { ...state, currentUser: null };
     case 'SIGNUP_SUCCESS':
-        const newUser = { ...action.payload.user };
-        return { ...state, users: [...state.users, newUser] };
+        return { ...state, users: [...state.users, action.payload.user] };
     case 'UPDATE_USER': {
       const { updatedUser } = action.payload;
       return {
@@ -61,7 +54,8 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
     }
     case 'DELETE_USER': {
         const { username } = action.payload;
-        if (state.currentUser?.username === username && state.currentUser?.role === 'admin') {
+        if (state.currentUser?.username === username && state.currentUser?.role !== 'admin') {
+            // Admin cannot delete themselves
             return state;
         }
         return {
@@ -71,7 +65,6 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
             hotspots: state.hotspots.filter(h => h.author !== username),
             messages: state.messages.filter(m => m.from !== username && m.to !== username),
             currentUser: state.currentUser?.username === username ? null : state.currentUser,
-            isAuthenticated: state.currentUser?.username === username ? false : state.isAuthenticated,
         };
     }
     case 'ADD_POST':
@@ -82,7 +75,7 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
             posts: state.posts.map(p => p.id === action.payload.updatedPost.id ? action.payload.updatedPost : p)
         };
     case 'DELETE_POST':
-        return { ...state, posts: state.posts.filter(p => p.id !== action.payload.postId) };
+        return { ...state, posts: state.posts.filter(p => p.id !== action.payload.postId && p.parentId !== action.payload.postId) };
     case 'LIKE_POST':
         return {
             ...state,
@@ -143,7 +136,6 @@ const initialState: AuthState = {
   hotspots: [],
   messages: [],
   currentUser: null,
-  isAuthenticated: false,
   isLoading: true,
 };
 
@@ -160,38 +152,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (savedStateJSON) {
         const savedState = JSON.parse(savedStateJSON);
         
-        const fullSeedUsers = seedUsers;
-        const adminUserSeed = fullSeedUsers.find(u => u.role === 'admin');
-
-        let usersWithMedia = savedState.users.map((user: User) => {
-            const seedUser = fullSeedUsers.find(su => su.username === user.username);
-            return { ...user, profilePictures: seedUser?.profilePictures || [] };
-        });
-
-        if (adminUserSeed) {
-            const adminInStateIndex = usersWithMedia.findIndex((u: User) => u.username === adminUserSeed.username);
-            if (adminInStateIndex > -1) {
-                // Ensure the admin in state always has the correct seed data (including password)
-                usersWithMedia[adminInStateIndex] = { ...usersWithMedia[adminInStateIndex], ...adminUserSeed };
+        // Merge saved users with seed users, giving precedence to saved users
+        // but ensuring seed users exist if not in saved state.
+        const combinedUsers = [...seedUsers];
+        savedState.users.forEach((savedUser: User) => {
+            const index = combinedUsers.findIndex(u => u.username === savedUser.username);
+            if (index !== -1) {
+                // If user exists in seed, merge properties. Saved user wins.
+                combinedUsers[index] = { ...combinedUsers[index], ...savedUser };
             } else {
-                // If admin is not in state for some reason, add it.
-                usersWithMedia.push(adminUserSeed);
+                // If user does not exist in seed (custom user), add them.
+                combinedUsers.push(savedUser);
             }
-        }
-
-
-        const postsWithMedia = savedState.posts.map((post: Post) => {
-             const seedPost = seedData.posts.find(sp => sp.id === post.id);
-             return { ...post, imageUrls: seedPost?.imageUrls };
         });
         
+        savedState.users = combinedUsers;
+
+        // Make sure current user in state is the full, combined user object
         if (savedState.currentUser) {
-          savedState.isAuthenticated = true;
-          const currentUserWithMedia = usersWithMedia.find((u: User) => u.username === savedState.currentUser.username);
-          savedState.currentUser = currentUserWithMedia || null;
+          savedState.currentUser = savedState.users.find((u: User) => u.username === savedState.currentUser.username) || null;
         }
 
-        dispatch({ type: 'INITIALIZE_STATE', payload: { ...savedState, users: usersWithMedia, posts: postsWithMedia, messages: savedState.messages || seedData.messages } });
+        dispatch({ type: 'INITIALIZE_STATE', payload: savedState });
       } else {
         dispatch({ type: 'INITIALIZE_STATE', payload: { ...seedData } });
       }
@@ -204,21 +186,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!state.isLoading) {
       try {
-        const stateToSave = {
-          ...state,
-          isLoading: undefined,
-          // When saving state, strip password from non-admin users for security.
-          users: state.users.map((u) => {
-            const { password, profilePictures, ...user } = u;
-            // ALWAYS keep admin password in localStorage to prevent login issues.
-            if (u.role === 'admin') {
-                return u; 
-            }
-            // Remove password for other users
-            return user;
-          }),
-          posts: state.posts.map(({ imageUrls, ...post }) => post),
-        };
+        const stateToSave = { ...state, isLoading: undefined };
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
       } catch (error) {
         console.error("Failed to save state to localStorage", error);
