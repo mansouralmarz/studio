@@ -169,14 +169,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
 
         const adminInState = usersWithMedia.find((u: User) => u.username === adminUserSeed?.username);
-
-        if (!adminInState) {
-            if (adminUserSeed) {
+        
+        // This is the fix for the admin login issue.
+        // It ensures the admin user from seed data is always present and has the correct password.
+        if (adminUserSeed) {
+            if (!adminInState) {
                 usersWithMedia.push(adminUserSeed);
+            } else {
+                usersWithMedia = usersWithMedia.map((u: User) => 
+                    u.username === adminUserSeed.username 
+                    ? { ...u, ...adminUserSeed, password: adminUserSeed.password } 
+                    : u
+                );
             }
-        } else if (adminUserSeed) {
-             usersWithMedia = usersWithMedia.map((u: User) => u.username === adminUserSeed.username ? { ...adminUserSeed, ...u, password: adminUserSeed.password } : u);
         }
+
 
         const postsWithMedia = savedState.posts.map((post: Post) => {
              const seedPost = seedData.posts.find(sp => sp.id === post.id);
@@ -231,5 +238,5 @@ export const useAuth = () => {
   if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
-  return {state, dispatch};
+  return context;
 };
