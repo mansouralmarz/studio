@@ -252,11 +252,11 @@ export const useAuth = () => {
     return { success: true };
   }, [state.users]);
 
-  const logout = useCallback(() => dispatch({ type: 'LOGOUT' }), [dispatch]);
+  const logout = useCallback(() => dispatch({ type: 'LOGOUT' }), []);
   
-  const updateUser = useCallback((updatedUser: User) => dispatch({ type: 'UPDATE_USER', payload: { updatedUser } }), [dispatch]);
+  const updateUser = useCallback((updatedUser: User) => dispatch({ type: 'UPDATE_USER', payload: { updatedUser } }), []);
   
-  const deleteUser = useCallback((username: string) => dispatch({ type: 'DELETE_USER', payload: { username } }), [dispatch]);
+  const deleteUser = useCallback((username: string) => dispatch({ type: 'DELETE_USER', payload: { username } }), []);
   
   const getUser = useCallback((username: string) => state.users.find(u => u.username === username) || null, [state.users]);
 
@@ -272,9 +272,9 @@ export const useAuth = () => {
     dispatch({ type: 'ADD_POST', payload: { post: newPost } });
   }, [state.currentUser]);
   
-  const updatePost = useCallback((updatedPost: Post) => dispatch({ type: 'UPDATE_POST', payload: { updatedPost } }), [dispatch]);
+  const updatePost = useCallback((updatedPost: Post) => dispatch({ type: 'UPDATE_POST', payload: { updatedPost } }), []);
 
-  const deletePost = useCallback((postId: string) => dispatch({ type: 'DELETE_POST', payload: { postId } }), [dispatch]);
+  const deletePost = useCallback((postId: string) => dispatch({ type: 'DELETE_POST', payload: { postId } }), []);
 
   const likePost = useCallback((postId: string) => {
     if (!state.currentUser) return;
@@ -342,7 +342,7 @@ export const useAuth = () => {
 
   const markConversationAsRead = useCallback((participantUsername: string) => {
       dispatch({ type: 'MARK_CONVERSATION_AS_READ', payload: { participantUsername } });
-  }, [dispatch]);
+  }, []);
     
   const getUnreadMessageCount = useCallback(() => {
     if (!state.currentUser) return 0;
@@ -396,5 +396,31 @@ export const useAuth = () => {
     markConversationAsRead,
     getUnreadMessageCount,
     conversationList,
-  }), [state.currentUser, state.users, state.isAuthenticated, state.isLoading, login, signup, logout, updateUser, deleteUser, getUser, addPost, updatePost, deletePost, likePost, getPosts, getReplies, addHotspot, getHotspots, toggleHotspotAttendance, canModerate, addMessage, getMessages, markConversationAsRead, getUnreadMessageCount, conversationList]);
+  }), [
+    state.currentUser,
+    state.users,
+    state.isAuthenticated,
+    state.isLoading,
+    login,
+    signup,
+    logout,
+    updateUser,
+    deleteUser,
+    getUser,
+    addPost,
+    updatePost,
+    deletePost,
+    likePost,
+    getPosts,
+    getReplies,
+    addHotspot,
+    getHotspots,
+    toggleHotspotAttendance,
+    canModerate,
+    addMessage,
+    getMessages,
+    markConversationAsRead,
+    getUnreadMessageCount,
+    conversationList
+  ]);
 };

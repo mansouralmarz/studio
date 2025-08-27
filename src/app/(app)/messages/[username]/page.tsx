@@ -38,20 +38,22 @@ export default function ConversationPage() {
         const otherUser = getUser(username);
         if (otherUser) {
             setParticipant(otherUser);
-            if(currentUser) {
-                setMessages(getMessages(otherUser.username));
-                markConversationAsRead(otherUser.username);
-            }
         } else {
              notFound();
         }
-
-    }, [username, users, currentUser, getMessages, getUser, markConversationAsRead]);
+    }, [username, getUser]);
+    
+     useEffect(() => {
+        if (participant && currentUser) {
+            setMessages(getMessages(participant.username));
+            markConversationAsRead(participant.username);
+        }
+    }, [participant, currentUser, getMessages, markConversationAsRead]);
 
     useEffect(() => {
         // Scroll to bottom when messages change
         if (scrollAreaRef.current) {
-            scrollAreaRef.current.scrollTo({ top: scrollAreaRef.current.scrollHeight });
+            scrollAreaRef.current.scrollTo({ top: scrollAreaRef.current.scrollHeight, behavior: 'smooth' });
         }
     }, [messages]);
 
