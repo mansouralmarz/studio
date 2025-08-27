@@ -252,60 +252,26 @@ export const useAuth = () => {
   }
   const { state, dispatch } = context;
 
-  const conversationList = useMemo(() => {
-    if (!state.currentUser) {
-      return [];
-    };
-
-    const conversations: { [key: string]: Message } = {};
-    state.messages.forEach(msg => {
-      if (!state.currentUser) return;
-      const otherUser = msg.sender === state.currentUser.username ? msg.receiver : msg.sender;
-      if (!conversations[otherUser] || new Date(msg.createdAt) > new Date(conversations[otherUser].createdAt)) {
-        conversations[otherUser] = msg;
-      }
-    });
-
-    return Object.values(conversations)
-      .map(msg => {
-        if (!state.currentUser) return null;
-        const otherUser = state.users.find(u => u.username === (msg.sender === state.currentUser!.username ? msg.receiver : msg.sender));
-        return {
-          user: otherUser,
-          lastMessage: msg
-        };
-      })
-      .filter((item): item is { user: User, lastMessage: Message } => item !== null && item.user !== undefined)
-      .sort((a, b) => new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime());
-  }, [state.currentUser, state.messages, state.users]);
-
-
- const login = useCallback(async (username: string, password_input: string): Promise<{ success: boolean; message?: string; }> => {
-    // Check against seed data first, which always has passwords
+  const login = useCallback(async (username: string, password_input: string): Promise<{ success: boolean; message?: string; }> => {
     const userInSeed = seedUsers.find(u => u.username === username);
     if (userInSeed) {
         if (userInSeed.password === password_input) {
-            // Dispatch with the full user object from seed data
             dispatch({ type: 'LOGIN_SUCCESS', payload: { user: userInSeed } });
             return { success: true };
         }
     }
-
-    // Then check against state for users created during the session
     const userInState = state.users.find(u => u.username === username && u.password === password_input);
     if (userInState) {
         dispatch({ type: 'LOGIN_SUCCESS', payload: { user: userInState } });
         return { success: true };
     }
-
     return { success: false, message: 'Invalid username or password.' };
-  }, [state.users]);
+  }, [state.users, dispatch]);
 
   const signup = useCallback(async (username: string, password_input: string): Promise<{ success: boolean; message?: string }> => {
     if (state.users.find(u => u.username === username)) {
       return { success: false, message: 'Username is already taken.' };
     }
-    
     const newUser: User = { 
         username, 
         password: password_input, 
@@ -314,23 +280,21 @@ export const useAuth = () => {
         profilePictures: [], 
         role: 'user', 
     };
-    
     dispatch({ type: 'SIGNUP_SUCCESS', payload: { user: newUser } });
     return { success: true };
-  }, [state.users]);
-
+  }, [state.users, dispatch]);
 
   const logout = useCallback(() => {
     dispatch({ type: 'LOGOUT' });
-  }, []);
+  }, [dispatch]);
 
   const updateUser = useCallback((updatedUser: User) => {
     dispatch({ type: 'UPDATE_USER', payload: { updatedUser } });
-  }, []);
+  }, [dispatch]);
   
   const deleteUser = useCallback((username: string) => {
     dispatch({ type: 'DELETE_USER', payload: { username } });
-  }, []);
+  }, [dispatch]);
   
   const getUser = useCallback((username: string): User | null => {
     return state.users.find(u => u.username === username) || null;
@@ -348,32 +312,25 @@ export const useAuth = () => {
       likes: []
     };
     dispatch({ type: 'ADD_POST', payload: { post: newPost } });
-  }, [state.currentUser]);
+  }, [state.currentUser, dispatch]);
   
   const updatePost = useCallback((updatedPost: Post) => {
     dispatch({ type: 'UPDATE_POST', payload: { updatedPost } });
-  }, []);
+  }, [dispatch]);
 
   const deletePost = useCallback((postId: string) => {
     dispatch({ type: 'DELETE_POST', payload: { postId } });
-  }, []);
+  }, [dispatch]);
 
   const likePost = useCallback((postId: string) => {
     if (!state.currentUser) return;
     dispatch({ type: 'LIKE_POST', payload: { postId, username: state.currentUser.username } });
-  }, [state.currentUser]);
-
+  }, [state.currentUser, dispatch]);
 
   const getPosts = useCallback((): Post[] => {
     const threeDaysAgo = new Date();
     threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
-
-    const recentPosts = state.posts.filter(p => {
-        const postDate = new Date(p.createdAt);
-        return postDate > threeDaysAgo;
-    });
-
-    // Return only top-level posts
+    const recentPosts = state.posts.filter(p => new Date(p.createdAt) > threeDaysAgo);
     return recentPosts.filter(p => !p.parentId).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [state.posts]);
 
@@ -392,7 +349,7 @@ export const useAuth = () => {
       attendees: [],
     };
     dispatch({ type: 'ADD_HOTSPOT', payload: { hotspot: newHotspot } });
-  }, [state.currentUser]);
+  }, [state.currentUser, dispatch]);
   
   const getHotspots = useCallback((): Hotspot[] => {
     return [...state.hotspots].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -401,7 +358,7 @@ export const useAuth = () => {
   const toggleHotspotAttendance = useCallback((hotspotId: string) => {
     if (!state.currentUser) return;
     dispatch({ type: 'TOGGLE_HOTSPOT_ATTENDANCE', payload: { hotspotId, username: state.currentUser.username } });
-  }, [state.currentUser]);
+  }, [state.currentUser, dispatch]);
   
   const addMessage = useCallback((receiver: string, content: { text?: string; imageUrl?: string }) => {
      if (!state.currentUser) return;
@@ -415,7 +372,7 @@ export const useAuth = () => {
         read: false,
     };
     dispatch({ type: 'ADD_MESSAGE', payload: { message: newMessage } });
-  }, [state.currentUser]);
+  }, [state.currentUser, dispatch]);
 
   const getMessages = useCallback((otherUsername: string): Message[] => {
     if (!state.currentUser) return [];
@@ -428,12 +385,12 @@ export const useAuth = () => {
   const deleteConversation = useCallback((otherUsername: string) => {
     if (!state.currentUser) return;
     dispatch({ type: 'DELETE_CONVERSATION', payload: { currentUsername: state.currentUser.username, otherUsername } });
-  }, [state.currentUser]);
+  }, [state.currentUser, dispatch]);
 
   const markConversationAsRead = useCallback((otherUsername: string) => {
     if (!state.currentUser) return;
     dispatch({ type: 'MARK_CONVERSATION_AS_READ', payload: { otherUsername } });
-  }, [state.currentUser]);
+  }, [state.currentUser, dispatch]);
 
   const getUnreadMessageCount = useCallback((): number => {
     if (!state.currentUser) return 0;
@@ -448,8 +405,27 @@ export const useAuth = () => {
     return state.currentUser.username === authorUsername;
   }, [state.currentUser]);
 
+  const conversationList = useMemo(() => {
+    if (!state.currentUser) return [];
+    const conversations: { [key: string]: Message } = {};
+    state.messages.forEach(msg => {
+      const otherUser = msg.sender === state.currentUser!.username ? msg.receiver : msg.sender;
+      if (!conversations[otherUser] || new Date(msg.createdAt) > new Date(conversations[otherUser].createdAt)) {
+        conversations[otherUser] = msg;
+      }
+    });
 
-  return {
+    return Object.values(conversations)
+      .map(msg => {
+        const otherUser = state.users.find(u => u.username === (msg.sender === state.currentUser!.username ? msg.receiver : msg.sender));
+        return { user: otherUser, lastMessage: msg };
+      })
+      .filter((item): item is { user: User, lastMessage: Message } => !!item?.user)
+      .sort((a, b) => new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime());
+  }, [state.currentUser, state.messages, state.users]);
+
+
+  return useMemo(() => ({
     user: state.currentUser,
     users: state.users,
     isAuthenticated: state.isAuthenticated,
@@ -476,5 +452,34 @@ export const useAuth = () => {
     canModerate,
     markConversationAsRead,
     getUnreadMessageCount,
-  };
+  }), [
+      state.currentUser, 
+      state.users, 
+      state.isAuthenticated, 
+      state.isLoading,
+      login,
+      signup,
+      logout,
+      updateUser,
+      deleteUser,
+      getUser,
+      addPost,
+      updatePost,
+      deletePost,
+      likePost,
+      getPosts,
+      getReplies,
+      addHotspot,
+      getHotspots,
+      toggleHotspotAttendance,
+      addMessage,
+      getMessages,
+      conversationList,
+      deleteConversation,
+      canModerate,
+      markConversationAsRead,
+      getUnreadMessageCount,
+    ]);
 };
+
+    
