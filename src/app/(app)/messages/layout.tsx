@@ -2,7 +2,7 @@
 "use client";
 
 import { useAuth } from "@/hooks/use-auth";
-import type { Conversation } from "@/lib/types";
+import type { Conversation, User } from "@/lib/types";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -10,9 +10,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { MessageSquareText, Users } from "lucide-react";
 import Image from "next/image";
+import { useMemo } from "react";
 
 function ConversationList({ conversations }: { conversations: Conversation[] }) {
     const pathname = usePathname();
+    const { state } = useAuth();
+    const { user } = state;
 
     if (conversations.length === 0) {
         return (
@@ -33,6 +36,7 @@ function ConversationList({ conversations }: { conversations: Conversation[] }) 
             <div className="flex flex-col gap-2 p-2">
                 {conversations.map((convo) => {
                     const isActive = pathname === `/messages/${convo.participant.username}`;
+                    const isUnread = convo.lastMessage && !convo.lastMessage.read && convo.lastMessage.to === user?.username;
                     return (
                         <Link
                             key={convo.participant.username}
@@ -42,7 +46,7 @@ function ConversationList({ conversations }: { conversations: Conversation[] }) 
                                 isActive ? "bg-primary/10 text-primary" : "hover:bg-muted"
                             )}
                         >
-                            <Avatar className={cn("h-12 w-12", !convo.lastMessage?.read && "border-2 border-primary")}>
+                            <Avatar className={cn("h-12 w-12", isUnread && "border-2 border-primary")}>
                                 <AvatarImage src={convo.participant.profilePictures?.[0]} />
                                 <AvatarFallback>{convo.participant.username.charAt(0).toUpperCase()}</AvatarFallback>
                             </Avatar>
@@ -60,7 +64,7 @@ function ConversationList({ conversations }: { conversations: Conversation[] }) 
                                 {convo.lastMessage && (
                                     <p className={cn(
                                         "text-sm truncate",
-                                        !convo.lastMessage.read && convo.lastMessage.to === useAuth().user?.username ? "font-bold text-foreground" : "text-muted-foreground"
+                                        isUnread ? "font-bold text-foreground" : "text-muted-foreground"
                                     )}>
                                         {convo.lastMessage.text}
                                     </p>
@@ -76,7 +80,30 @@ function ConversationList({ conversations }: { conversations: Conversation[] }) 
 
 
 export default function MessagesLayout({ children }: { children: React.ReactNode }) {
-    const { conversationList } = useAuth();
+    const { state } = useAuth();
+    const { currentUser, messages, users } = state;
+
+    const conversationList = useMemo((): Conversation[] => {
+        if (!currentUser) return [];
+        const conversations: { [key: string]: Conversation } = {};
+
+        messages.forEach(msg => {
+            const participantUsername = msg.from === currentUser!.username ? msg.to : msg.from;
+            const participant = users.find(u => u.username === participantUsername);
+
+            if (participant) {
+                const existingConvo = conversations[participantUsername];
+                if (!existingConvo || new Date(msg.createdAt) > new Date(existingConvo.lastMessage.createdAt)) {
+                    conversations[participantUsername] = {
+                        participant,
+                        lastMessage: msg
+                    };
+                }
+            }
+        });
+
+        return Object.values(conversations).sort((a, b) => new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime());
+    }, [currentUser, messages, users]);
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 h-[calc(100vh-8rem)]">

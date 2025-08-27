@@ -23,7 +23,8 @@ import Image from "next/image";
 
 
 function DeleteUserAlert({ userToDelete, onDeleted }: { userToDelete: User, onDeleted: () => void }) {
-    const { user: currentUser, deleteUser } = useAuth();
+    const { state, dispatch } = useAuth();
+    const { user: currentUser } = state;
     const { toast } = useToast();
 
     const handleDelete = () => {
@@ -31,7 +32,7 @@ function DeleteUserAlert({ userToDelete, onDeleted }: { userToDelete: User, onDe
             toast({ variant: "destructive", title: "Cannot delete yourself." });
             return;
         }
-        deleteUser(userToDelete.username);
+        dispatch({ type: 'DELETE_USER', payload: { username: userToDelete.username } });
         toast({ title: `User @${userToDelete.username} deleted` });
         onDeleted();
     };
@@ -66,7 +67,8 @@ function DeleteUserAlert({ userToDelete, onDeleted }: { userToDelete: User, onDe
 
 
 function ActivePeopleSection({ participants, onUserUpdate }: { participants: User[], onUserUpdate: () => void }) {
-    const { user: currentUser } = useAuth();
+    const { state } = useAuth();
+    const { user: currentUser } = state;
     
     return (
         <div className="space-y-4">
@@ -111,7 +113,8 @@ function ActivePeopleSection({ participants, onUserUpdate }: { participants: Use
 }
 
 export default function PeoplePage() {
-  const { users } = useAuth();
+  const { state } = useAuth();
+  const { users } = state;
 
   const handleUserUpdate = () => {
     // The useAuth hook handles state updates, so we don't need to do anything here.

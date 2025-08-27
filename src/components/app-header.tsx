@@ -22,16 +22,24 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { useMemo } from "react";
 
 
 export function AppHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout, getUnreadMessageCount } = useAuth();
-  const unreadCount = getUnreadMessageCount();
+  const { state, dispatch } = useAuth();
+  const { user, messages } = state;
+
+  const unreadCount = useMemo(() => {
+    if (!user) return 0;
+    const unread = messages.filter(msg => msg.to === user.username && !msg.read);
+    const uniqueSenders = new Set(unread.map(msg => msg.from));
+    return uniqueSenders.size;
+  }, [user, messages]);
 
   const handleLogout = () => {
-    logout();
+    dispatch({ type: 'LOGOUT' });
     router.push("/login");
   };
 

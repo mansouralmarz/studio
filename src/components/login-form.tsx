@@ -19,6 +19,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { LogIn } from "lucide-react";
+import { seedUsers } from "@/lib/seed-data";
 
 const formSchema = z.object({
   username: z.string().min(1, { message: "Username is required." }),
@@ -28,7 +29,7 @@ const formSchema = z.object({
 export function LoginForm() {
   const router = useRouter();
   const { toast } = useToast();
-  const { login } = useAuth();
+  const { state, dispatch } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -41,22 +42,29 @@ export function LoginForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    const result = await login(values.username, values.password);
 
-    if (result.success) {
-      toast({
-        title: "Login Successful",
-        description: "Redirecting to your feed...",
-      });
-      router.push("/");
-    } else {
-      toast({
+    const userInSeed = seedUsers.find(u => u.username === values.username);
+    if (userInSeed && userInSeed.password === values.password) {
+        dispatch({ type: 'LOGIN_SUCCESS', payload: { user: userInSeed } });
+        toast({ title: "Login Successful", description: "Redirecting to your feed..." });
+        router.push("/");
+        return;
+    }
+
+    const userInState = state.users.find(u => u.username === values.username && u.password === values.password);
+    if (userInState) {
+        dispatch({ type: 'LOGIN_SUCCESS', payload: { user: userInState } });
+        toast({ title: "Login Successful", description: "Redirecting to your feed..." });
+        router.push("/");
+        return;
+    }
+    
+    toast({
         variant: "destructive",
         title: "Login Failed",
-        description: result.message || "Invalid username or password.",
-      });
-      setIsLoading(false);
-    }
+        description: "Invalid username or password.",
+    });
+    setIsLoading(false);
   }
 
   return (

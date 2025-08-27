@@ -19,6 +19,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { ArrowRight } from "lucide-react";
+import { User } from "@/lib/types";
 
 const formSchema = z.object({
   username: z.string().min(3, { message: "Username must be at least 3 characters." }).max(20),
@@ -28,7 +29,7 @@ const formSchema = z.object({
 export function SignUpForm() {
   const router = useRouter();
   const { toast } = useToast();
-  const { signup } = useAuth();
+  const { state, dispatch } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -41,22 +42,32 @@ export function SignUpForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    const result = await signup(values.username, values.password);
-    
-    if (result.success) {
-      toast({
-        title: "Account Created",
-        description: "Your account is active! You can now log in.",
-      });
-      router.push("/login");
-    } else {
+
+    if (state.users.find(u => u.username === values.username)) {
       toast({
         variant: "destructive",
         title: "Sign Up Failed",
-        description: result.message || "An unexpected error occurred.",
+        description: "Username is already taken.",
       });
       setIsLoading(false);
+      return;
     }
+    
+    const newUser: User = { 
+        username: values.username, 
+        password: values.password, 
+        bio: '', 
+        description: '', 
+        profilePictures: [], 
+        role: 'user', 
+    };
+    dispatch({ type: 'SIGNUP_SUCCESS', payload: { user: newUser } });
+    
+    toast({
+      title: "Account Created",
+      description: "Your account is active! You can now log in.",
+    });
+    router.push("/login");
   }
 
   return (

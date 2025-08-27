@@ -21,7 +21,7 @@ function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedU
     const [description, setDescription] = useState(user.description || "");
     const [pictures, setPictures] = useState(user.profilePictures || [""]);
     const { toast } = useToast();
-    const { updateUser } = useAuth();
+    const { dispatch } = useAuth();
     const [isOpen, setIsOpen] = useState(false);
 
     const handleFileChange = (index: number, e: ChangeEvent<HTMLInputElement>) => {
@@ -51,7 +51,7 @@ function EditProfileDialog({ user, onUpdate }: { user: User, onUpdate: (updatedU
             description, 
             profilePictures: pictures.filter(p => p && p.trim() !== '') 
         };
-        updateUser(updatedUser);
+        dispatch({ type: 'UPDATE_USER', payload: { updatedUser } });
         onUpdate(updatedUser);
         toast({ title: "Profile updated successfully!" });
         setIsOpen(false);
@@ -111,14 +111,15 @@ export default function ProfilePage() {
   const params = useParams();
   const router = useRouter();
   const username = typeof params.username === 'string' ? params.username : '';
-  const { user: currentUser, getUser, users } = useAuth();
+  const { state } = useAuth();
+  const { currentUser, users } = state;
   const [profileUser, setProfileUser] = useState<User | null | undefined>(undefined);
 
   useEffect(() => {
     if (username) {
-        setProfileUser(getUser(username));
+        setProfileUser(users.find(u => u.username === username) || null);
     }
-  }, [username, users, getUser]);
+  }, [username, users]);
 
   if (profileUser === undefined) {
     return <div className="text-center">Loading profile...</div>;

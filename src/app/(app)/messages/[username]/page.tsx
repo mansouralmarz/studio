@@ -19,55 +19,61 @@ export default function ConversationPage() {
     const router = useRouter();
     const username = params.username as string;
 
-    const { 
-        user: currentUser, 
-        getMessages, 
-        addMessage,
-        getUser,
-        markConversationAsRead
-    } = useAuth();
+    const { state, dispatch } = useAuth();
+    const { currentUser, users, messages: allMessages } = state;
     
-    const [messages, setMessages] = useState<Message[]>([]);
     const [newMessage, setNewMessage] = useState("");
     const [participant, setParticipant] = useState<User | null>(null);
     const viewportRef = useRef<HTMLDivElement>(null);
 
      useEffect(() => {
-        const otherUser = getUser(username);
+        const otherUser = users.find(u => u.username === username);
         if (otherUser) {
             setParticipant(otherUser);
         } else {
              notFound();
         }
-    }, [username, getUser]);
+    }, [username, users]);
     
      useEffect(() => {
         if (participant && currentUser) {
-            setMessages(getMessages(participant.username));
-            markConversationAsRead(participant.username);
+            dispatch({ 
+                type: 'MARK_CONVERSATION_AS_READ', 
+                payload: { 
+                    participantUsername: participant.username, 
+                    currentUsername: currentUser.username 
+                } 
+            });
         }
-    }, [participant, currentUser, getMessages, markConversationAsRead]);
+    }, [participant, currentUser, dispatch]);
 
     useEffect(() => {
-        // Scroll to bottom when messages change
         if (viewportRef.current) {
             viewportRef.current.scrollTo({ top: viewportRef.current.scrollHeight, behavior: 'smooth' });
         }
-    }, [messages]);
+    }, [allMessages, participant]);
 
 
     const handleSendMessage = () => {
-        if (newMessage.trim() && participant) {
-            addMessage(participant.username, newMessage);
+        if (newMessage.trim() && participant && currentUser) {
+            const message: Message = {
+                id: Date.now().toString(),
+                from: currentUser.username,
+                to: participant.username,
+                text: newMessage,
+                createdAt: new Date().toISOString(),
+                read: false,
+            };
+            dispatch({ type: 'ADD_MESSAGE', payload: { message } });
             setNewMessage("");
         }
     };
     
-    useEffect(() => {
-        if (participant && currentUser) {
-            setMessages(getMessages(participant.username));
-        }
-    }, [participant, currentUser, getMessages, addMessage]);
+    const messages = currentUser && participant ? allMessages.filter(
+        msg => (msg.from === currentUser.username && msg.to === participant.username) ||
+               (msg.from === participant.username && msg.to === currentUser.username)
+    ).sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) : [];
+
 
     if (!participant || !currentUser) {
         return <div className="flex h-full items-center justify-center text-muted-foreground">Loading conversation...</div>;

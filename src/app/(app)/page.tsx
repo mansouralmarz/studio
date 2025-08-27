@@ -44,7 +44,7 @@ import { LinkifiedText } from "@/components/linkified-text";
 function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost: Post) => void }) {
     const [text, setText] = useState(post.text || "");
     const [imageUris, setImageUris] = useState(post.imageUrls || []);
-    const { updatePost } = useAuth();
+    const { dispatch } = useAuth();
     const { toast } = useToast();
     const [isOpen, setIsOpen] = useState(false);
 
@@ -76,7 +76,7 @@ function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost
             return;
         }
         const updatedPost = { ...post, text, imageUrls: imageUris };
-        updatePost(updatedPost);
+        dispatch({ type: 'UPDATE_POST', payload: { updatedPost } });
         onUpdate(updatedPost);
         toast({ title: "Post updated!" });
         setIsOpen(false);
@@ -126,12 +126,12 @@ function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost
 
 
 function DeletePostAlert({ postId, onDeleted }: { postId: string, onDeleted: () => void }) {
-    const { deletePost } = useAuth();
+    const { dispatch } = useAuth();
     const { toast } = useToast();
     const [isOpen, setIsOpen] = useState(false);
 
     const handleDelete = () => {
-        deletePost(postId);
+        dispatch({ type: 'DELETE_POST', payload: { postId } });
         toast({ title: "Post deleted" });
         onDeleted();
         setIsOpen(false);
@@ -160,13 +160,22 @@ function DeletePostAlert({ postId, onDeleted }: { postId: string, onDeleted: () 
 }
 
 function ReplyForm({ postId, onReply }: { postId: string, onReply: () => void }) {
-    const { user, addPost } = useAuth();
+    const { state, dispatch } = useAuth();
+    const { user } = state;
     const [replyText, setReplyText] = useState("");
     const { toast } = useToast();
 
     const handleReply = () => {
         if (!replyText.trim() || !user) return;
-        addPost({ text: replyText, parentId: postId });
+        const newPost: Post = {
+            id: Date.now().toString(),
+            author: user.username,
+            text: replyText,
+            createdAt: new Date().toISOString(),
+            parentId: postId,
+            likes: [],
+        };
+        dispatch({ type: 'ADD_POST', payload: { post: newPost } });
         setReplyText("");
         onReply();
         toast({ title: "Reply sent!" });
@@ -197,11 +206,18 @@ function ReplyForm({ postId, onReply }: { postId: string, onReply: () => void })
 }
 
 function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updatedPost: Post) => void, onDelete: () => void }) {
-    const { user, users, getReplies, canModerate, likePost } = useAuth();
+    const { state, dispatch } = useAuth();
+    const { user, users } = state;
     const [replies, setReplies] = useState<Post[]>([]);
     const [showReplyForm, setShowReplyForm] = useState(false);
     
+    const canModerate = (authorUsername: string) => {
+        if (!user) return false;
+        if (user.role === 'admin') return true;
+        return user.username === authorUsername;
+    };
     const isModerator = canModerate(post.author);
+
     const hasLiked = user ? post.likes?.includes(user.username) : false;
 
     const getUserAvatar = (username: string) => {
@@ -210,12 +226,13 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
     };
 
     const fetchReplies = () => {
-        setReplies(getReplies(post.id));
+        setReplies(state.posts.filter(p => p.parentId === post.id)
+          .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()));
     };
 
     useEffect(() => {
         fetchReplies();
-    }, [post.id, getReplies]);
+    }, [post.id, state.posts]);
 
     const handleReplySuccess = () => {
         fetchReplies();
@@ -224,7 +241,7 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
 
     const handleLike = () => {
         if (!user) return;
-        likePost(post.id);
+        dispatch({ type: 'LIKE_POST', payload: { postId: post.id, username: user.username } });
         onUpdate({
             ...post,
             likes: hasLiked 
@@ -329,7 +346,8 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
 }
 
 function CreatePostForm({ onPost }: { onPost: () => void }) {
-    const { addPost } = useAuth();
+    const { state, dispatch } = useAuth();
+    const { user } = state;
     const [newPostText, setNewPostText] = useState("");
     const [imageUris, setImageUris] = useState<string[]>([]);
     const { toast } = useToast();
@@ -366,7 +384,17 @@ function CreatePostForm({ onPost }: { onPost: () => void }) {
             toast({ variant: "destructive", title: "Post cannot be empty." });
             return;
         };
-        addPost({ text: newPostText, imageUrls: imageUris });
+        if (!user) return;
+        const newPost: Post = {
+            id: Date.now().toString(),
+            author: user.username,
+            text: newPostText,
+            imageUrls: imageUris,
+            createdAt: new Date().toISOString(),
+            parentId: null,
+            likes: [],
+        };
+        dispatch({ type: 'ADD_POST', payload: { post: newPost } });
         resetForm();
         onPost();
         toast({ title: "Post created!" });
@@ -434,16 +462,21 @@ function CreatePostForm({ onPost }: { onPost: () => void }) {
 
 
 export default function FeedPage() {
-  const { user, getPosts } = useAuth();
+  const { state } = useAuth();
+  const { user, posts: allPosts } = state;
   const [posts, setPosts] = useState<Post[]>([]);
 
   const fetchPosts = () => {
-      setPosts(getPosts());
+    const threeDaysAgo = new Date();
+    threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+    const filteredPosts = allPosts.filter(p => !p.parentId && new Date(p.createdAt) > threeDaysAgo)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    setPosts(filteredPosts);
   };
 
   useEffect(() => {
     fetchPosts();
-  }, [getPosts]);
+  }, [allPosts]);
 
   const handlePostCreated = () => {
     fetchPosts();

@@ -32,7 +32,12 @@ const hotspotSchema = z.object({
 });
 
 function AttendeeAvatars({ usernames }: { usernames: string[] }) {
-    const { getUser } = useAuth();
+    const { state } = useAuth();
+    
+    const getUser = (username: string) => {
+        return state.users.find(u => u.username === username);
+    }
+
     if (!usernames || usernames.length === 0) return null;
 
     return (
@@ -69,14 +74,12 @@ function AttendeeAvatars({ usernames }: { usernames: string[] }) {
 }
 
 export default function HotspotPage() {
-  const { user, users, getHotspots, addHotspot, toggleHotspotAttendance } = useAuth();
-  const [hotspots, setHotspots] = useState<Hotspot[]>([]);
+  const { state, dispatch } = useAuth();
+  const { user, users, hotspots } = state;
   const { toast } = useToast();
-
-  useEffect(() => {
-    setHotspots(getHotspots());
-  }, [getHotspots]);
   
+  const sortedHotspots = [...hotspots].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
   const form = useForm<z.infer<typeof hotspotSchema>>({
     resolver: zodResolver(hotspotSchema),
     defaultValues: { location: '', description: '' },
@@ -84,8 +87,15 @@ export default function HotspotPage() {
 
   const onSubmit = (values: z.infer<typeof hotspotSchema>) => {
     if (!user) return;
-    addHotspot(values);
-    setHotspots(getHotspots());
+    const newHotspot: Hotspot = {
+      id: Date.now().toString(),
+      author: user.username,
+      location: values.location,
+      description: values.description,
+      createdAt: new Date().toISOString(),
+      attendees: [],
+    };
+    dispatch({ type: 'ADD_HOTSPOT', payload: { hotspot: newHotspot } });
     form.reset();
     toast({ title: "Hotspot created!", description: "Your plans have been shared." });
   };
@@ -95,8 +105,7 @@ export default function HotspotPage() {
     const hotspot = hotspots.find(h => h.id === hotspotId);
     const isAttending = hotspot?.attendees?.includes(user.username);
 
-    toggleHotspotAttendance(hotspotId);
-    setHotspots(getHotspots()); // Re-fetch to update UI
+    dispatch({ type: 'TOGGLE_HOTSPOT_ATTENDANCE', payload: { hotspotId, username: user.username } });
     
     if (isAttending) {
         toast({ title: "You left the hotspot.", description: "You are no longer marked as attending." });
@@ -109,6 +118,12 @@ export default function HotspotPage() {
     const hotspotAuthor = users.find(u => u.username === username);
     return hotspotAuthor?.profilePictures?.[0] ?? "";
   }
+  
+  const canModerate = (authorUsername: string) => {
+    if (!user) return false;
+    if (user.role === 'admin') return true;
+    return user.username === authorUsername;
+  };
 
   return (
     <div className="grid md:grid-cols-3 gap-8">
@@ -158,8 +173,8 @@ export default function HotspotPage() {
       </div>
 
       <div className="md:col-span-2 space-y-6">
-        {hotspots.length > 0 ? (
-          hotspots.map((hotspot) => {
+        {sortedHotspots.length > 0 ? (
+          sortedHotspots.map((hotspot) => {
             const hasJoined = user ? hotspot.attendees?.includes(user.username) : false;
             return (
                 <Card key={hotspot.id} className="flex flex-col">
