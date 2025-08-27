@@ -1,12 +1,13 @@
 
 "use client";
 
+import { useState, useMemo } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import type { User } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Trash2, Users, User as UserIcon } from "lucide-react";
+import { Trash2, Users, User as UserIcon, Search } from "lucide-react";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -20,16 +21,16 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
+import { Input } from "@/components/ui/input";
 
 
-function DeleteUserAlert({ userToDelete, onDeleted }: { userToDelete: User, onDeleted: () => void }) {
+function DeleteUserAlert({ userToDelete }: { userToDelete: User }) {
     const { dispatch } = useAuth();
     const { toast } = useToast();
 
     const handleDelete = () => {
         dispatch({ type: 'DELETE_USER', payload: { username: userToDelete.username } });
         toast({ title: `User @${userToDelete.username} deleted` });
-        onDeleted();
     };
 
     return (
@@ -57,7 +58,7 @@ function DeleteUserAlert({ userToDelete, onDeleted }: { userToDelete: User, onDe
 }
 
 
-function ActivePeopleSection({ participants, onUserUpdate }: { participants: User[], onUserUpdate: () => void }) {
+function ActivePeopleSection({ participants }: { participants: User[] }) {
     const { state } = useAuth();
     const { currentUser } = state;
     
@@ -66,39 +67,45 @@ function ActivePeopleSection({ participants, onUserUpdate }: { participants: Use
             <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
                 <Users /> All People
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {participants.map((participant: User) => (
-                    <Card key={participant.username} className="relative group overflow-hidden rounded-lg aspect-[3/4] hover:border-primary transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg">
-                        <Link href={`/profile/${participant.username}`} className="block h-full">
-                             {participant.profilePictures?.[0] ? (
-                                <Image 
-                                    src={participant.profilePictures[0]} 
-                                    alt={participant.username}
-                                    fill
-                                    className="object-cover transition-transform duration-300 group-hover:scale-105"
-                                    data-ai-hint="profile portrait"
-                                />
-                            ) : (
-                                <div className="w-full h-full bg-muted flex items-center justify-center">
-                                    <UserIcon className="w-1/2 h-1/2 text-muted-foreground" />
-                                </div>
+            {participants.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    {participants.map((participant: User) => (
+                        <Card key={participant.username} className="relative group overflow-hidden rounded-lg aspect-[3/4] hover:border-primary transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg">
+                            <Link href={`/profile/${participant.username}`} className="block h-full">
+                                {participant.profilePictures?.[0] ? (
+                                    <Image 
+                                        src={participant.profilePictures[0]} 
+                                        alt={participant.username}
+                                        fill
+                                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                                        data-ai-hint="profile portrait"
+                                    />
+                                ) : (
+                                    <div className="w-full h-full bg-muted flex items-center justify-center">
+                                        <UserIcon className="w-1/2 h-1/2 text-muted-foreground" />
+                                    </div>
+                                )}
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
+                                <CardContent className="p-4 flex flex-col justify-end h-full relative text-white">
+                                    <div className="space-y-1">
+                                        <h3 className="font-bold text-lg font-headline drop-shadow-md">{participant.username}</h3>
+                                        {participant.bio && (
+                                            <p className="text-sm text-white/80 line-clamp-2 drop-shadow-sm">{participant.bio}</p>
+                                        )}
+                                    </div>
+                                </CardContent>
+                            </Link>
+                            {currentUser?.role === 'admin' && currentUser.username !== participant.username && (
+                                <DeleteUserAlert userToDelete={participant} />
                             )}
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
-                            <CardContent className="p-4 flex flex-col justify-end h-full relative text-white">
-                                <div className="space-y-1">
-                                    <h3 className="font-bold text-lg font-headline drop-shadow-md">{participant.username}</h3>
-                                    {participant.bio && (
-                                        <p className="text-sm text-white/80 line-clamp-2 drop-shadow-sm">{participant.bio}</p>
-                                    )}
-                                </div>
-                            </CardContent>
-                        </Link>
-                        {currentUser?.role === 'admin' && currentUser.username !== participant.username && (
-                            <DeleteUserAlert userToDelete={participant} onDeleted={onUserUpdate} />
-                        )}
-                    </Card>
-                ))}
-            </div>
+                        </Card>
+                    ))}
+                </div>
+            ) : (
+                <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-lg">
+                    <p>No users found.</p>
+                </div>
+            )}
         </div>
     );
 }
@@ -106,17 +113,29 @@ function ActivePeopleSection({ participants, onUserUpdate }: { participants: Use
 export default function PeoplePage() {
   const { state } = useAuth();
   const { users } = state;
+  const [searchTerm, setSearchTerm] = useState("");
 
-  const handleUserUpdate = () => {
-    // The useAuth hook handles state updates, so we don't need to do anything here.
-    // The component will re-render automatically when the user list changes.
-  };
+  const filteredUsers = useMemo(() => {
+    return users.filter(user => 
+        user.username.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [users, searchTerm]);
   
   return (
     <div className="space-y-8">
-      <h1 className="text-4xl font-headline font-bold">People</h1>
-      <ActivePeopleSection participants={users} onUserUpdate={handleUserUpdate} />
+      <div className="space-y-4">
+        <h1 className="text-4xl font-headline font-bold">People</h1>
+        <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input 
+                placeholder="Search for people..."
+                className="pl-10"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+            />
+        </div>
+      </div>
+      <ActivePeopleSection participants={filteredUsers} />
     </div>
   );
 }
-
