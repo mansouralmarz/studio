@@ -161,7 +161,7 @@ function DeletePostAlert({ postId, onDeleted }: { postId: string, onDeleted: () 
 
 function ReplyForm({ postId, onReply }: { postId: string, onReply: () => void }) {
     const { state, dispatch } = useAuth();
-    const { user } = state;
+    const { currentUser: user } = state;
     const [replyText, setReplyText] = useState("");
     const { toast } = useToast();
 
@@ -207,7 +207,7 @@ function ReplyForm({ postId, onReply }: { postId: string, onReply: () => void })
 
 function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updatedPost: Post) => void, onDelete: () => void }) {
     const { state, dispatch } = useAuth();
-    const { user, users } = state;
+    const { currentUser: user, users } = state;
     const [replies, setReplies] = useState<Post[]>([]);
     const [showReplyForm, setShowReplyForm] = useState(false);
     
@@ -347,7 +347,7 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
 
 function CreatePostForm({ onPost }: { onPost: () => void }) {
     const { state, dispatch } = useAuth();
-    const { user } = state;
+    const { currentUser: user } = state;
     const [newPostText, setNewPostText] = useState("");
     const [imageUris, setImageUris] = useState<string[]>([]);
     const { toast } = useToast();
@@ -463,7 +463,7 @@ function CreatePostForm({ onPost }: { onPost: () => void }) {
 
 export default function FeedPage() {
   const { state } = useAuth();
-  const { user, posts: allPosts } = state;
+  const { currentUser: user, posts: allPosts } = state;
   const [posts, setPosts] = useState<Post[]>([]);
 
   const fetchPosts = () => {
