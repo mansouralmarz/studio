@@ -69,6 +69,7 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
             users: state.users.filter(u => u.username !== username),
             posts: state.posts.filter(p => p.author !== username),
             hotspots: state.hotspots.filter(h => h.author !== username),
+            messages: state.messages.filter(m => m.from !== username && m.to !== username),
             currentUser: state.currentUser?.username === username ? null : state.currentUser,
             isAuthenticated: state.currentUser?.username === username ? false : state.isAuthenticated,
         };
@@ -407,5 +408,3 @@ export const useAuth = () => {
     conversationList
   ]);
 };
-
-    
