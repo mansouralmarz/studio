@@ -370,7 +370,7 @@ export const useAuth = () => {
     return Object.values(conversations).sort((a, b) => new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime());
   }, [state.currentUser, state.messages, state.users]);
 
-  return useMemo(() => ({
+  return {
     user: state.currentUser,
     users: state.users,
     isAuthenticated: state.isAuthenticated,
@@ -396,31 +396,7 @@ export const useAuth = () => {
     markConversationAsRead,
     getUnreadMessageCount,
     conversationList,
-  }), [
-    state.currentUser,
-    state.users,
-    state.isAuthenticated,
-    state.isLoading,
-    login,
-    signup,
-    logout,
-    updateUser,
-    deleteUser,
-    getUser,
-    addPost,
-    updatePost,
-    deletePost,
-    likePost,
-    getPosts,
-    getReplies,
-    addHotspot,
-    getHotspots,
-    toggleHotspotAttendance,
-    canModerate,
-    addMessage,
-    getMessages,
-    markConversationAsRead,
-    getUnreadMessageCount,
-    conversationList
-  ]);
+  };
 };
+
+    
