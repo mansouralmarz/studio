@@ -10,10 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, Send, ImagePlus, X } from "lucide-react";
+import { ArrowLeft, Send } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
-import { Label } from "@/components/ui/label";
 
 
 export default function ConversationPage() {
@@ -25,10 +24,8 @@ export default function ConversationPage() {
     const { currentUser, users, messages: allMessages } = state;
     
     const [newMessage, setNewMessage] = useState("");
-    const [imageUri, setImageUri] = useState<string | null>(null);
     const [participant, setParticipant] = useState<User | null>(null);
     const viewportRef = useRef<HTMLDivElement>(null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
 
      useEffect(() => {
         const otherUser = users.find(u => u.username === username);
@@ -59,7 +56,7 @@ export default function ConversationPage() {
 
 
     const handleSendMessage = () => {
-        if ((!newMessage.trim() && !imageUri) || !participant || !currentUser) {
+        if (!newMessage.trim() || !participant || !currentUser) {
             return;
         }
 
@@ -68,29 +65,13 @@ export default function ConversationPage() {
             from: currentUser.username,
             to: participant.username,
             text: newMessage,
-            imageUrl: imageUri || undefined,
             createdAt: new Date().toISOString(),
             read: false,
         };
         dispatch({ type: 'ADD_MESSAGE', payload: { message } });
         setNewMessage("");
-        setImageUri(null);
-        if (fileInputRef.current) {
-            fileInputRef.current.value = "";
-        }
     };
     
-    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                setImageUri(event.target?.result as string);
-            };
-            reader.readAsDataURL(file);
-        }
-    };
-
     const messages = currentUser && participant ? allMessages.filter(
         msg => (msg.from === currentUser.username && msg.to === participant.username) ||
                (msg.from === participant.username && msg.to === currentUser.username)
@@ -143,15 +124,7 @@ export default function ConversationPage() {
                                      : "bg-card text-card-foreground rounded-bl-none"
                                 )}
                             >
-                                {msg.imageUrl && (
-                                    <div className={cn(
-                                        "relative aspect-square rounded-md overflow-hidden max-w-[200px]",
-                                        msg.text && "mb-2"
-                                    )}>
-                                        <Image src={msg.imageUrl} alt="Sent image" fill className="object-cover" />
-                                    </div>
-                                )}
-                                {msg.text && <p className="whitespace-pre-wrap">{msg.text}</p>}
+                                <p className="whitespace-pre-wrap">{msg.text}</p>
                             </div>
                         </div>
                     )})}
@@ -160,46 +133,17 @@ export default function ConversationPage() {
             
             {/* Input Form */}
             <footer className="p-4 border-t bg-background">
-                 {imageUri && (
-                    <div className="relative mb-2 w-32 h-32">
-                        <Image src={imageUri} alt="Preview" fill className="object-cover rounded-md" />
-                        <Button
-                            variant="destructive"
-                            size="icon"
-                            className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
-                            onClick={() => {
-                                setImageUri(null);
-                                if(fileInputrEf.current) fileInputRef.current.value = "";
-                            }}
-                        >
-                            <X className="h-4 w-4" />
-                        </Button>
-                    </div>
-                )}
                 <form 
                     className="flex gap-2"
                     onSubmit={(e) => { e.preventDefault(); handleSendMessage(); }}
                 >
-                     <Input
-                        id="message-image-upload"
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleFileChange}
-                        ref={fileInputRef}
-                    />
-                    <Button variant="ghost" size="icon" asChild>
-                        <Label htmlFor="message-image-upload" className="cursor-pointer">
-                            <ImagePlus />
-                        </Label>
-                    </Button>
                     <Input
                         value={newMessage}
                         onChange={(e) => setNewMessage(e.target.value)}
                         placeholder="Type a message..."
                         autoComplete="off"
                     />
-                    <Button type="submit" disabled={!newMessage.trim() && !imageUri}>
+                    <Button type="submit" disabled={!newMessage.trim()}>
                         <Send />
                     </Button>
                 </form>

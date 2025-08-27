@@ -66,7 +66,7 @@ export default function ConversationListMobile({ conversations }: { conversation
                                         "text-sm truncate",
                                         isUnread ? "font-bold text-foreground" : "text-muted-foreground"
                                     )}>
-                                        {convo.lastMessage.imageUrl ? 'Sent an image' : convo.lastMessage.text}
+                                        {convo.lastMessage.text}
                                     </p>
                                 )}
                             </div>
