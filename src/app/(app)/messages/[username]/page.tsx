@@ -53,7 +53,7 @@ export default function ConversationPage() {
 
     useEffect(() => {
         if (viewportRef.current) {
-            viewportRef.current.scrollTo({ top: viewportRef.current.scrollHeight, behavior: 'smooth' });
+            viewportRef.current.scrollTo({ top: viewportRef.current.scrollHeight, behavior: 'auto' });
         }
     }, [allMessages, participant]);
 
@@ -137,11 +137,10 @@ export default function ConversationPage() {
                             </Avatar>
                             <div
                                 className={cn(
-                                 "rounded-lg text-sm space-y-2",
+                                 "rounded-lg p-3 text-sm space-y-2",
                                  isSentByCurrentUser
                                      ? "bg-primary text-primary-foreground rounded-br-none"
-                                     : "bg-card text-card-foreground rounded-bl-none",
-                                 msg.text ? "p-3" : "p-1 bg-transparent"
+                                     : "bg-card text-card-foreground rounded-bl-none"
                                 )}
                             >
                                 {msg.imageUrl && (
