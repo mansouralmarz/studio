@@ -12,6 +12,7 @@ import { MessageSquareText, Users } from "lucide-react";
 
 export default function ConversationListMobile({ conversations }: { conversations: Conversation[] }) {
     const { state: { currentUser: user } } = useAuth();
+    const pathname = usePathname();
 
     if (conversations.length === 0) {
         return (
