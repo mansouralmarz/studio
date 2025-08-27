@@ -138,7 +138,8 @@ export default function ConversationPage() {
                                     "p-3 rounded-lg text-sm space-y-2",
                                     msg.from === currentUser.username
                                         ? "bg-primary text-primary-foreground rounded-br-none"
-                                        : "bg-card text-card-foreground rounded-bl-none"
+                                        : "bg-card text-card-foreground rounded-bl-none",
+                                    !msg.text && 'p-1'
                                 )}
                             >
                                 {msg.imageUrl && (
