@@ -1,8 +1,8 @@
 
 "use client";
 
-import React, { createContext, useContext, useReducer, useEffect, ReactNode, useCallback, useMemo } from 'react';
-import type { User, Post, Hotspot, Message, Conversation } from '@/lib/types';
+import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
+import type { User, Post, Hotspot, Message } from '@/lib/types';
 import { seedData, seedUsers } from '@/lib/seed-data';
 
 const APP_STATE_KEY = 'flare-app-state';
@@ -159,19 +159,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const savedStateJSON = localStorage.getItem(APP_STATE_KEY);
       if (savedStateJSON) {
         const savedState = JSON.parse(savedStateJSON);
-        const adminUserExists = savedState.users?.some((u: User) => u.username === 'Donotfuckingtrashthis');
-
-        if (!adminUserExists) {
-             console.log("Admin user not found, resetting to seed data.");
-             localStorage.removeItem(APP_STATE_KEY);
-             dispatch({ type: 'INITIALIZE_STATE', payload: { ...seedData } });
-             return;
-        }
         
-        const usersWithMedia = savedState.users.map((user: User) => {
-            const seedUser = seedUsers.find(su => su.username === user.username);
+        const fullSeedUsers = seedUsers;
+        const adminUserSeed = fullSeedUsers.find(u => u.role === 'admin');
+
+        let usersWithMedia = savedState.users.map((user: User) => {
+            const seedUser = fullSeedUsers.find(su => su.username === user.username);
             return { ...user, profilePictures: seedUser?.profilePictures || [] };
         });
+
+        const adminInState = usersWithMedia.find((u: User) => u.username === adminUserSeed?.username);
+
+        if (!adminInState) {
+            if (adminUserSeed) {
+                usersWithMedia.push(adminUserSeed);
+            }
+        } else if (adminUserSeed) {
+             usersWithMedia = usersWithMedia.map((u: User) => u.username === adminUserSeed.username ? { ...adminUserSeed, ...u, password: adminUserSeed.password } : u);
+        }
 
         const postsWithMedia = savedState.posts.map((post: Post) => {
              const seedPost = seedData.posts.find(sp => sp.id === post.id);
@@ -200,7 +205,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const stateToSave = {
           ...state,
           isLoading: undefined,
-          users: state.users.map(({ password, profilePictures, ...user }) => user),
+          // When saving state, strip password from non-admin users for security.
+          users: state.users.map((u) => {
+            const { password, profilePictures, ...user } = u;
+            if (user.role === 'admin') {
+                return u; // Keep admin password
+            }
+            return user;
+          }),
           posts: state.posts.map(({ imageUrls, ...post }) => post),
         };
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
@@ -219,5 +231,5 @@ export const useAuth = () => {
   if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
-  return context;
+  return {state, dispatch};
 };
