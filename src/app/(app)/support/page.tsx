@@ -62,7 +62,12 @@ export default function SupportPage() {
                 </CardDescription>
             </CardHeader>
             <CardContent className="text-center">
-                <p className="font-bold">Contact Admin: @{ADMIN_USERNAME}</p>
+                <Button asChild>
+                    <Link href={`/messages/${ADMIN_USERNAME}`}>
+                        <MessageSquare className="mr-2 h-4 w-4" />
+                        Contact Admin
+                    </Link>
+                </Button>
             </CardContent>
         </Card>
     </div>
