@@ -125,7 +125,7 @@ export default function ConversationPage() {
                         <div
                             key={msg.id}
                             className={cn(
-                                "flex items-end gap-2 max-w-xs sm:max-w-md",
+                                "flex items-end gap-2 max-w-sm sm:max-w-md",
                                 msg.from === currentUser.username ? "ml-auto flex-row-reverse" : "mr-auto"
                             )}
                         >
@@ -135,15 +135,17 @@ export default function ConversationPage() {
                             </Avatar>
                             <div
                                 className={cn(
-                                    "p-3 rounded-lg text-sm space-y-2",
+                                    "rounded-lg text-sm space-y-2 flex-1",
                                     msg.from === currentUser.username
-                                        ? "bg-primary text-primary-foreground rounded-br-none"
-                                        : "bg-card text-card-foreground rounded-bl-none",
-                                    !msg.text && 'p-1'
+                                        ? "bg-primary text-primary-foreground"
+                                        : "bg-card text-card-foreground",
+                                 !msg.text && !msg.imageUrl ? "p-0" : "p-3",
+                                 !msg.text && msg.imageUrl ? "p-1 bg-transparent" : "",
+                                 msg.from === currentUser.username ? "rounded-br-none" : "rounded-bl-none"
                                 )}
                             >
                                 {msg.imageUrl && (
-                                    <div className="relative aspect-video rounded-md overflow-hidden">
+                                    <div className="relative aspect-square rounded-md overflow-hidden max-w-xs">
                                         <Image src={msg.imageUrl} alt="Sent image" fill className="object-cover" />
                                     </div>
                                 )}
