@@ -232,7 +232,7 @@ export const useAuth = () => {
         return { success: true };
     }
     return { success: false, message: 'Invalid username or password.' };
-  }, [state.users]);
+  }, [dispatch, state.users]);
 
   const signup = useCallback(async (username: string, password_input: string): Promise<{ success: boolean; message?: string }> => {
     if (state.users.find(u => u.username === username)) {
@@ -248,13 +248,13 @@ export const useAuth = () => {
     };
     dispatch({ type: 'SIGNUP_SUCCESS', payload: { user: newUser } });
     return { success: true };
-  }, [state.users]);
+  }, [dispatch, state.users]);
 
-  const logout = useCallback(() => dispatch({ type: 'LOGOUT' }), []);
+  const logout = useCallback(() => dispatch({ type: 'LOGOUT' }), [dispatch]);
   
-  const updateUser = useCallback((updatedUser: User) => dispatch({ type: 'UPDATE_USER', payload: { updatedUser } }), []);
+  const updateUser = useCallback((updatedUser: User) => dispatch({ type: 'UPDATE_USER', payload: { updatedUser } }), [dispatch]);
   
-  const deleteUser = useCallback((username: string) => dispatch({ type: 'DELETE_USER', payload: { username } }), []);
+  const deleteUser = useCallback((username: string) => dispatch({ type: 'DELETE_USER', payload: { username } }), [dispatch]);
   
   const getUser = useCallback((username: string) => state.users.find(u => u.username === username) || null, [state.users]);
 
@@ -268,16 +268,16 @@ export const useAuth = () => {
       parentId: parentId || null, likes: []
     };
     dispatch({ type: 'ADD_POST', payload: { post: newPost } });
-  }, [state.currentUser]);
+  }, [dispatch, state.currentUser]);
   
-  const updatePost = useCallback((updatedPost: Post) => dispatch({ type: 'UPDATE_POST', payload: { updatedPost } }), []);
+  const updatePost = useCallback((updatedPost: Post) => dispatch({ type: 'UPDATE_POST', payload: { updatedPost } }), [dispatch]);
 
-  const deletePost = useCallback((postId: string) => dispatch({ type: 'DELETE_POST', payload: { postId } }), []);
+  const deletePost = useCallback((postId: string) => dispatch({ type: 'DELETE_POST', payload: { postId } }), [dispatch]);
 
   const likePost = useCallback((postId: string) => {
     if (!state.currentUser) return;
     dispatch({ type: 'LIKE_POST', payload: { postId, username: state.currentUser.username } });
-  }, [state.currentUser]);
+  }, [dispatch, state.currentUser]);
 
   const getPosts = useCallback(() => {
     const threeDaysAgo = new Date();
@@ -301,7 +301,7 @@ export const useAuth = () => {
       attendees: [],
     };
     dispatch({ type: 'ADD_HOTSPOT', payload: { hotspot: newHotspot } });
-  }, [state.currentUser]);
+  }, [dispatch, state.currentUser]);
   
   const getHotspots = useCallback(() => {
     return [...state.hotspots].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -310,7 +310,7 @@ export const useAuth = () => {
   const toggleHotspotAttendance = useCallback((hotspotId: string) => {
     if (!state.currentUser) return;
     dispatch({ type: 'TOGGLE_HOTSPOT_ATTENDANCE', payload: { hotspotId, username: state.currentUser.username } });
-  }, [state.currentUser]);
+  }, [dispatch, state.currentUser]);
 
   const canModerate = useCallback((authorUsername: string) => {
     if (!state.currentUser) return false;
@@ -328,7 +328,7 @@ export const useAuth = () => {
         read: false,
     };
     dispatch({ type: 'ADD_MESSAGE', payload: { message: newMessage } });
-  }, [state.currentUser]);
+  }, [dispatch, state.currentUser]);
 
   const getMessages = useCallback((participantUsername: string) => {
     if (!state.currentUser) return [];
@@ -341,11 +341,13 @@ export const useAuth = () => {
   const markConversationAsRead = useCallback((participantUsername: string) => {
       if (!state.currentUser) return;
       dispatch({ type: 'MARK_CONVERSATION_AS_READ', payload: { participantUsername, currentUsername: state.currentUser.username } });
-  }, [state.currentUser]);
+  }, [dispatch, state.currentUser]);
     
   const getUnreadMessageCount = useCallback(() => {
     if (!state.currentUser) return 0;
-    return state.messages.filter(msg => msg.to === state.currentUser!.username && !msg.read).length;
+    const unread = state.messages.filter(msg => msg.to === state.currentUser!.username && !msg.read);
+    const uniqueSenders = new Set(unread.map(msg => msg.from));
+    return uniqueSenders.size;
   }, [state.currentUser, state.messages]);
 
   const conversationList = useMemo((): Conversation[] => {
@@ -405,3 +407,5 @@ export const useAuth = () => {
     conversationList
   ]);
 };
+
+    
