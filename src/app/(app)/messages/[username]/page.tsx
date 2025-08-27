@@ -53,7 +53,10 @@ export default function ConversationPage() {
     useEffect(() => {
         // Scroll to bottom when messages change
         if (scrollAreaRef.current) {
-            scrollAreaRef.current.scrollTo({ top: scrollAreaRef.current.scrollHeight, behavior: 'smooth' });
+            const scrollableView = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
+            if (scrollableView) {
+                scrollableView.scrollTo({ top: scrollableView.scrollHeight, behavior: 'smooth' });
+            }
         }
     }, [messages]);
 

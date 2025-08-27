@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -11,9 +10,7 @@ const ScrollArea = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof SA.Root>
 >(({ className, children, ...props }, forwardedRef) => (
   <SA.Root ref={forwardedRef} className={cn("relative overflow-hidden", className)} {...props}>
-    <SA.Viewport className="h-full w-full rounded-[inherit]">
-      {children}
-    </SA.Viewport>
+    <SA.Viewport className="h-full w-full rounded-[inherit]">{children}</SA.Viewport>
     <ScrollBar />
     <SA.Corner />
   </SA.Root>
@@ -25,6 +22,7 @@ const ScrollBar = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof SA.Scrollbar>
 >(({ className, orientation = "vertical", ...props }, forwardedRef) => {
   const ref = useComposedRefs(forwardedRef);
+
   return (
     <SA.Scrollbar
       ref={ref}
