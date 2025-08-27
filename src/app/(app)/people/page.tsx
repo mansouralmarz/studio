@@ -60,8 +60,11 @@ function DeleteUserAlert({ userToDelete }: { userToDelete: User }) {
 
 function ActivePeopleSection({ participants }: { participants: User[] }) {
     const { state } = useAuth();
-    const { currentUser } = state;
+    const { currentUser, users } = state;
     
+    // Helper to get the most up-to-date user object from the global state
+    const getFullUser = (username: string) => users.find(u => u.username === username);
+
     return (
         <div className="space-y-4">
             <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
@@ -69,37 +72,42 @@ function ActivePeopleSection({ participants }: { participants: User[] }) {
             </h2>
             {participants.length > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                    {participants.map((participant: User) => (
-                        <Card key={participant.username} className="relative group overflow-hidden rounded-lg aspect-[3/4] hover:border-primary transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg">
-                            <Link href={`/profile/${participant.username}`} className="block h-full">
-                                {participant.profilePictures?.[0] ? (
-                                    <Image 
-                                        src={participant.profilePictures[0]} 
-                                        alt={participant.name || participant.username}
-                                        fill
-                                        className="object-cover transition-transform duration-300 group-hover:scale-105"
-                                        data-ai-hint="profile portrait"
-                                    />
-                                ) : (
-                                    <div className="w-full h-full bg-muted flex items-center justify-center">
-                                        <UserIcon className="w-1/2 h-1/2 text-muted-foreground" />
-                                    </div>
+                    {participants.map((participant: User) => {
+                        // Ensure we have the latest user data, especially for the currentUser
+                        const fullParticipant = getFullUser(participant.username) || participant;
+
+                        return (
+                            <Card key={fullParticipant.username} className="relative group overflow-hidden rounded-lg aspect-[3/4] hover:border-primary transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg">
+                                <Link href={`/profile/${fullParticipant.username}`} className="block h-full">
+                                    {fullParticipant.profilePictures?.[0] ? (
+                                        <Image 
+                                            src={fullParticipant.profilePictures[0]} 
+                                            alt={fullParticipant.name || fullParticipant.username}
+                                            fill
+                                            className="object-cover transition-transform duration-300 group-hover:scale-105"
+                                            data-ai-hint="profile portrait"
+                                        />
+                                    ) : (
+                                        <div className="w-full h-full bg-muted flex items-center justify-center">
+                                            <UserIcon className="w-1/2 h-1/2 text-muted-foreground" />
+                                        </div>
+                                    )}
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
+                                    <CardContent className="p-4 flex flex-col justify-end h-full relative text-white">
+                                        <div className="space-y-1">
+                                            <h3 className="font-bold text-lg font-headline drop-shadow-md">{fullParticipant.name || fullParticipant.username}</h3>
+                                            {fullParticipant.bio && (
+                                                <p className="text-sm text-white/80 line-clamp-2 drop-shadow-sm">{fullParticipant.bio}</p>
+                                            )}
+                                        </div>
+                                    </CardContent>
+                                </Link>
+                                {currentUser?.role === 'admin' && currentUser.username !== fullParticipant.username && (
+                                    <DeleteUserAlert userToDelete={fullParticipant} />
                                 )}
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
-                                <CardContent className="p-4 flex flex-col justify-end h-full relative text-white">
-                                    <div className="space-y-1">
-                                        <h3 className="font-bold text-lg font-headline drop-shadow-md">{participant.name || participant.username}</h3>
-                                        {participant.bio && (
-                                            <p className="text-sm text-white/80 line-clamp-2 drop-shadow-sm">{participant.bio}</p>
-                                        )}
-                                    </div>
-                                </CardContent>
-                            </Link>
-                            {currentUser?.role === 'admin' && currentUser.username !== participant.username && (
-                                <DeleteUserAlert userToDelete={participant} />
-                            )}
-                        </Card>
-                    ))}
+                            </Card>
+                        )
+                    })}
                 </div>
             ) : (
                 <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-lg">
