@@ -2,15 +2,16 @@
 "use client";
 
 import { useAuth } from "@/hooks/use-auth";
-import type { Conversation } from "@/lib/types";
+import type { Conversation, Message } from "@/lib/types";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { MessageSquareText, Users } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
-export default function ConversationListMobile({ conversations }: { conversations: Conversation[] }) {
+export default function ConversationListMobile({ conversations, unreadCounts }: { conversations: Conversation[], unreadCounts: { [key: string]: number } }) {
     const { state: { currentUser: user } } = useAuth();
     const pathname = usePathname();
 
@@ -36,7 +37,9 @@ export default function ConversationListMobile({ conversations }: { conversation
             <div className="flex flex-col gap-2 p-2">
                 {conversations.map((convo) => {
                     const isActive = pathname === `/messages/${convo.participant.username}`;
-                    const isUnread = !convo.lastMessage?.read && convo.lastMessage?.to === user?.username;
+                    const unreadCount = unreadCounts[convo.participant.username] || 0;
+                    const isUnread = unreadCount > 0;
+                    
                     return (
                         <Link
                             key={convo.participant.username}
@@ -51,22 +54,22 @@ export default function ConversationListMobile({ conversations }: { conversation
                                 <AvatarFallback>{convo.participant.username.charAt(0).toUpperCase()}</AvatarFallback>
                             </Avatar>
                             <div className="flex-1 truncate">
-                                <div className="flex justify-between items-baseline">
+                                <div className="flex justify-between items-center">
                                     <p className={cn("font-bold", isActive ? "text-primary" : "text-foreground")}>
                                         {convo.participant.username}
                                     </p>
-                                     {convo.lastMessage && (
-                                        <p className="text-xs text-muted-foreground">
-                                            {new Date(convo.lastMessage.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                        </p>
+                                    {isUnread && (
+                                        <Badge variant="default" className="h-5 px-2 text-xs">
+                                            {unreadCount}
+                                        </Badge>
                                     )}
                                 </div>
                                 {convo.lastMessage && (
                                     <p className={cn(
-                                        "text-sm truncate",
+                                        "text-xs truncate",
                                         isUnread ? "font-bold text-foreground" : "text-muted-foreground"
                                     )}>
-                                        {convo.lastMessage.text}
+                                       Last message: {new Date(convo.lastMessage.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                     </p>
                                 )}
                             </div>

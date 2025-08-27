@@ -2,7 +2,7 @@
 "use client";
 
 import { useAuth } from "@/hooks/use-auth";
-import type { Conversation, User } from "@/lib/types";
+import type { Conversation, User, Message } from "@/lib/types";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -11,8 +11,9 @@ import { cn } from "@/lib/utils";
 import { MessageSquareText, Users } from "lucide-react";
 import Image from "next/image";
 import { useMemo } from "react";
+import { Badge } from "@/components/ui/badge";
 
-function ConversationList({ conversations }: { conversations: Conversation[] }) {
+function ConversationList({ conversations, unreadCounts }: { conversations: Conversation[], unreadCounts: { [key: string]: number } }) {
     const pathname = usePathname();
     const { state } = useAuth();
     const { currentUser: user } = state;
@@ -36,7 +37,9 @@ function ConversationList({ conversations }: { conversations: Conversation[] }) 
             <div className="flex flex-col gap-2 p-2">
                 {conversations.map((convo) => {
                     const isActive = pathname === `/messages/${convo.participant.username}`;
-                    const isUnread = convo.lastMessage && !convo.lastMessage.read && convo.lastMessage.to === user?.username;
+                    const unreadCount = unreadCounts[convo.participant.username] || 0;
+                    const isUnread = unreadCount > 0;
+
                     return (
                         <Link
                             key={convo.participant.username}
@@ -51,22 +54,22 @@ function ConversationList({ conversations }: { conversations: Conversation[] }) 
                                 <AvatarFallback>{convo.participant.username.charAt(0).toUpperCase()}</AvatarFallback>
                             </Avatar>
                             <div className="flex-1 truncate">
-                                <div className="flex justify-between items-baseline">
+                                <div className="flex justify-between items-center">
                                     <p className={cn("font-bold", isActive ? "text-primary" : "text-foreground")}>
                                         {convo.participant.username}
                                     </p>
-                                     {convo.lastMessage && (
-                                        <p className="text-xs text-muted-foreground">
-                                            {new Date(convo.lastMessage.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                        </p>
+                                    {isUnread && (
+                                        <Badge variant="default" className="h-5 px-2 text-xs">
+                                            {unreadCount}
+                                        </Badge>
                                     )}
                                 </div>
                                 {convo.lastMessage && (
-                                    <p className={cn(
-                                        "text-sm truncate",
+                                     <p className={cn(
+                                        "text-xs truncate",
                                         isUnread ? "font-bold text-foreground" : "text-muted-foreground"
                                     )}>
-                                        {convo.lastMessage.text}
+                                       Last message: {new Date(convo.lastMessage.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                     </p>
                                 )}
                             </div>
@@ -107,6 +110,18 @@ export default function MessagesLayout({ children }: { children: React.ReactNode
 
         return Object.values(conversations).sort((a, b) => new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime());
     }, [currentUser, messages, users]);
+    
+    const unreadCounts = useMemo(() => {
+        if (!currentUser) return {};
+        
+        const counts: { [key: string]: number } = {};
+        messages.forEach(msg => {
+            if (msg.to === currentUser.username && !msg.read) {
+                counts[msg.from] = (counts[msg.from] || 0) + 1;
+            }
+        });
+        return counts;
+    }, [currentUser, messages]);
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 h-[calc(100vh-8rem)]">
@@ -114,7 +129,7 @@ export default function MessagesLayout({ children }: { children: React.ReactNode
                 <div className="p-4 border-b">
                     <h2 className="text-2xl font-headline font-bold">Messages</h2>
                 </div>
-                <ConversationList conversations={conversationList} />
+                <ConversationList conversations={conversationList} unreadCounts={unreadCounts} />
             </aside>
             <main className={cn("md:col-span-2 lg:col-span-3 bg-muted/30", isConversationPage ? "block" : "hidden md:block")}>
                 {children}
