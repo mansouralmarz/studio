@@ -137,7 +137,7 @@ export default function ConversationPage() {
                             </Avatar>
                             <div
                                 className={cn(
-                                 "rounded-lg text-sm space-y-2 flex-1",
+                                 "rounded-lg text-sm space-y-2",
                                  isSentByCurrentUser
                                      ? "bg-primary text-primary-foreground"
                                      : "bg-card text-card-foreground",
