@@ -68,14 +68,14 @@ function ActivePeopleSection({ participants }: { participants: User[] }) {
                 <Users /> All People
             </h2>
             {participants.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                     {participants.map((participant: User) => (
                         <Card key={participant.username} className="relative group overflow-hidden rounded-lg aspect-[3/4] hover:border-primary transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg">
                             <Link href={`/profile/${participant.username}`} className="block h-full">
                                 {participant.profilePictures?.[0] ? (
                                     <Image 
                                         src={participant.profilePictures[0]} 
-                                        alt={participant.username}
+                                        alt={participant.name || participant.username}
                                         fill
                                         className="object-cover transition-transform duration-300 group-hover:scale-105"
                                         data-ai-hint="profile portrait"
@@ -118,7 +118,7 @@ export default function PeoplePage() {
   const filteredUsers = useMemo(() => {
     return users.filter(user => 
         user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.name?.toLowerCase().includes(searchTerm.toLowerCase())
+        (user.name && user.name.toLowerCase().includes(searchTerm.toLowerCase()))
     );
   }, [users, searchTerm]);
   
