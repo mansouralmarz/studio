@@ -152,9 +152,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       const savedStateJSON = localStorage.getItem(APP_STATE_KEY);
       
-      const loadedState: AuthState = { 
+      let loadedState: AuthState = { 
         ...seedData, 
-        users: [...seedData.users], // Ensure we have a mutable copy
         currentUser: null, 
         isLoading: false 
       };
@@ -163,7 +162,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const savedPartialState = JSON.parse(savedStateJSON);
         
         const userMap = new Map<string, User>();
-        seedUsers.forEach(user => userMap.set(user.username, {...user})); // Copy seed users
+        seedUsers.forEach(user => userMap.set(user.username, {...user}));
         
         if (savedPartialState.users) {
             savedPartialState.users.forEach((user: User) => {
@@ -178,13 +177,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
 
         const finalUsers = Array.from(userMap.values());
-        loadedState.users = finalUsers;
+        
+        loadedState = {
+            ...seedData, // Always start with fresh seed data for posts/hotspots/messages
+            users: finalUsers,
+            currentUser: null, // This will be set next
+            isLoading: false,
+        };
         
         if (savedPartialState.currentUser) {
           loadedState.currentUser = finalUsers.find((u: User) => u.username === savedPartialState.currentUser.username) || null;
         }
 
-        // Also load messages from the saved state if they exist
         if (savedPartialState.messages) {
             loadedState.messages = savedPartialState.messages;
         }
@@ -201,11 +205,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!state.isLoading) {
       try {
-        // Only save users and currentUser to localStorage to avoid quota issues
         const stateToSave = { 
             users: state.users,
             currentUser: state.currentUser,
-            messages: state.messages, // Persist messages through the session
+            messages: state.messages,
         };
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
       } catch (error) {
