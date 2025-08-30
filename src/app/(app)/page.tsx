@@ -336,7 +336,10 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
             </CardContent>
             
             <Collapsible open={areRepliesVisible || isReplyFormOpen} onOpenChange={(open) => {
-                 // Logic to handle both states if needed, for now just driven by clicks
+                 if (!open) {
+                    setRepliesVisible(false);
+                    setReplyFormOpen(false);
+                 }
             }}>
                 <CardFooter className="px-4 py-2 border-t flex items-center gap-1">
                     <Button variant="ghost" size="sm" onClick={handleLike} disabled={!user}>
