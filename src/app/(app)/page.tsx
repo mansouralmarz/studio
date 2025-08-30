@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, ChangeEvent, useRef, useEffect } from "react";
@@ -170,6 +171,7 @@ function ReplyForm({ postId, onReply }: { postId: string, onReply: () => void })
     const { state, dispatch } = useAuth();
     const { currentUser: user } = state;
     const [replyText, setReplyText] = useState("");
+    const [isAnonymous, setIsAnonymous] = useState(false);
     const { toast } = useToast();
 
     const handleReply = () => {
@@ -181,9 +183,11 @@ function ReplyForm({ postId, onReply }: { postId: string, onReply: () => void })
             createdAt: new Date().toISOString(),
             parentId: postId,
             likes: [],
+            isAnonymous: isAnonymous,
         };
         dispatch({ type: 'ADD_POST', payload: { post: newPost } });
         setReplyText("");
+        setIsAnonymous(false);
         onReply();
         toast({ title: "Reply sent!" });
     };
@@ -191,8 +195,10 @@ function ReplyForm({ postId, onReply }: { postId: string, onReply: () => void })
     return (
         <div className="flex gap-4 mt-4">
             <Avatar className="h-9 w-9">
-              <AvatarImage src={user?.profilePictures?.[0]} data-ai-hint="profile picture" />
-              <AvatarFallback>{user?.name?.charAt(0).toUpperCase() || user?.username.charAt(0).toUpperCase()}</AvatarFallback>
+              <AvatarImage src={isAnonymous ? undefined : user?.profilePictures?.[0]} data-ai-hint="profile picture" />
+               <AvatarFallback>
+                    {isAnonymous ? <ShieldQuestion /> : <>{user?.name?.charAt(0).toUpperCase() || user?.username.charAt(0).toUpperCase()}</>}
+                </AvatarFallback>
             </Avatar>
             <div className="w-full space-y-2">
               <Textarea
@@ -202,7 +208,16 @@ function ReplyForm({ postId, onReply }: { postId: string, onReply: () => void })
                 onChange={(e) => setReplyText(e.target.value)}
                 rows={2}
               />
-              <div className="flex justify-end">
+              <div className="flex justify-between items-center">
+                 <div className="flex items-center space-x-2">
+                    <Checkbox id={`anonymous-reply-${postId}`} checked={isAnonymous} onCheckedChange={(checked) => setIsAnonymous(checked as boolean)} />
+                    <label
+                        htmlFor={`anonymous-reply-${postId}`}
+                        className="text-xs font-medium leading-none text-muted-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                        Reply Anonymously
+                    </label>
+                </div>
                 <Button onClick={handleReply} disabled={!replyText.trim()} size="sm">
                   Reply <Send className="ml-2 h-4 w-4" />
                 </Button>
@@ -365,19 +380,31 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
                         {areRepliesVisible && replies.length > 0 && (
                              <div className="space-y-3 mt-4 ml-4 pl-4 border-l">
                                 {replies.map(reply => {
-                                    const replyAuthor = getUser(reply.author);
-                                    if (!replyAuthor) return null;
+                                    const replyAuthorUser = getUser(reply.author);
+                                    if (!replyAuthorUser) return null;
+                                    
+                                    const isReplyAnonymous = reply.isAnonymous;
+                                    const replyAuthorDisplayName = isReplyAnonymous ? "Anonymous" : replyAuthorUser.name || replyAuthorUser.username;
+                                    const replyAuthorAvatar = isReplyAnonymous ? null : replyAuthorUser.profilePictures?.[0];
+                                    const ReplyAuthorAvatarFallback = () => isReplyAnonymous ? <ShieldQuestion /> : <>{replyAuthorUser.name?.charAt(0).toUpperCase() || replyAuthorUser.username.charAt(0).toUpperCase()}</>;
+                                    const ReplyAuthorLinkWrapper = ({ children }: { children: React.ReactNode }) => 
+                                        isReplyAnonymous ? <>{children}</> : <Link href={`/profile/${replyAuthorUser.username}`}>{children}</Link>;
+
                                     return (
                                         <div key={reply.id} className="flex gap-3">
-                                            <Link href={`/profile/${replyAuthor.username}`}>
+                                            <ReplyAuthorLinkWrapper>
                                                 <Avatar className="h-8 w-8">
-                                                    <AvatarImage src={replyAuthor.profilePictures?.[0]} data-ai-hint="profile picture" />
-                                                    <AvatarFallback>{replyAuthor.name?.charAt(0).toUpperCase() || replyAuthor.username.charAt(0).toUpperCase()}</AvatarFallback>
+                                                    <AvatarImage src={replyAuthorAvatar || undefined} data-ai-hint="profile picture" />
+                                                    <AvatarFallback><ReplyAuthorAvatarFallback /></AvatarFallback>
                                                 </Avatar>
-                                            </Link>
+                                            </ReplyAuthorLinkWrapper>
                                             <div className="bg-muted rounded-lg p-3 flex-1">
                                                 <div className="flex items-baseline gap-2">
-                                                    <Link href={`/profile/${replyAuthor.username}`} className="font-bold text-sm hover:underline">{replyAuthor.name || replyAuthor.username}</Link>
+                                                     <ReplyAuthorLinkWrapper>
+                                                        <span className={cn("font-bold text-sm", !isReplyAnonymous && "hover:underline")}>
+                                                            {replyAuthorDisplayName}
+                                                        </span>
+                                                    </ReplyAuthorLinkWrapper>
                                                      <p className="text-xs text-muted-foreground">
                                                         {formatDistanceToNow(new Date(reply.createdAt), { addSuffix: true })}
                                                     </p>
@@ -584,3 +611,4 @@ export default function FeedPage() {
     </div>
   );
 }
+
