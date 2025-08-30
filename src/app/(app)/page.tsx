@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, ChangeEvent, useRef, useEffect } from "react";
@@ -11,7 +12,7 @@ import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Image from "next/image";
 import { formatDistanceToNow } from "date-fns";
-import { ImagePlus, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart, X } from "lucide-react";
+import { ImagePlus, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart, X, CornerDownRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
@@ -36,6 +37,11 @@ import {
     DialogTitle,
     DialogFooter,
 } from "@/components/ui/dialog";
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { LinkifiedText } from "@/components/linkified-text";
@@ -211,6 +217,7 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
     const { currentUser: user, users } = state;
     const [replies, setReplies] = useState<Post[]>([]);
     const [showReplyForm, setShowReplyForm] = useState(false);
+    const [showReplies, setShowReplies] = useState(false);
     
     const postAuthor = users.find(u => u.username === post.author);
 
@@ -239,6 +246,7 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
     const handleReplySuccess = () => {
         fetchReplies();
         setShowReplyForm(false);
+        setShowReplies(true);
     };
 
     const handleLike = () => {
@@ -312,53 +320,57 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
                     </div>
                 )}
             </CardContent>
-            <CardFooter className="px-4 py-2 border-t flex items-center gap-4">
+            <CardFooter className="px-4 py-2 border-t flex items-center gap-1">
                  <Button variant="ghost" size="sm" onClick={handleLike} disabled={!user}>
                     <Heart className={cn("h-4 w-4 mr-2", hasLiked && "text-red-500 fill-current")} />
-                    Like
+                    {post.likes?.length || 0}
                 </Button>
                  <Button variant="ghost" size="sm" onClick={() => setShowReplyForm(!showReplyForm)}>
                     <MessageSquare className="h-4 w-4 mr-2" />
                     Reply
                 </Button>
-                <span className="text-xs text-muted-foreground">
-                    {post.likes?.length || 0} {post.likes?.length === 1 ? 'like' : 'likes'}
-                </span>
-                 {replies.length > 0 && <span className="text-xs text-muted-foreground">{replies.length} {replies.length === 1 ? 'reply' : 'replies'}</span>}
+                {replies.length > 0 && (
+                    <Button variant="ghost" size="sm" onClick={() => setShowReplies(!showReplies)}>
+                        <CornerDownRight className="h-4 w-4 mr-2" />
+                        {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
+                    </Button>
+                )}
             </CardFooter>
             
-            {(showReplyForm || replies.length > 0) && (
-                 <div className="p-4 pt-0">
-                    {showReplyForm && <ReplyForm postId={post.id} onReply={handleReplySuccess} />}
-                    {replies.length > 0 && (
-                        <div className="space-y-3 mt-4 ml-4 pl-4 border-l">
-                            {replies.map(reply => {
-                                const replyAuthor = getUser(reply.author);
-                                if (!replyAuthor) return null;
-                                return (
-                                    <div key={reply.id} className="flex gap-3">
-                                        <Link href={`/profile/${replyAuthor.username}`}>
-                                            <Avatar className="h-8 w-8">
-                                                <AvatarImage src={replyAuthor.profilePictures?.[0]} data-ai-hint="profile picture" />
-                                                <AvatarFallback>{replyAuthor.name?.charAt(0).toUpperCase() || replyAuthor.username.charAt(0).toUpperCase()}</AvatarFallback>
-                                            </Avatar>
-                                        </Link>
-                                        <div className="bg-muted rounded-lg p-3 flex-1">
-                                            <div className="flex items-baseline gap-2">
-                                                <Link href={`/profile/${replyAuthor.username}`} className="font-bold text-sm hover:underline">{replyAuthor.name || replyAuthor.username}</Link>
-                                                 <p className="text-xs text-muted-foreground">
-                                                    {formatDistanceToNow(new Date(reply.createdAt), { addSuffix: true })}
-                                                </p>
+            <Collapsible open={showReplies || showReplyForm} onOpenChange={(open) => !showReplyForm && setShowReplies(open)}>
+                <CollapsibleContent>
+                     <div className="p-4 pt-0">
+                        {showReplyForm && <ReplyForm postId={post.id} onReply={handleReplySuccess} />}
+                        {replies.length > 0 && (
+                             <div className="space-y-3 mt-4 ml-4 pl-4 border-l">
+                                {replies.map(reply => {
+                                    const replyAuthor = getUser(reply.author);
+                                    if (!replyAuthor) return null;
+                                    return (
+                                        <div key={reply.id} className="flex gap-3">
+                                            <Link href={`/profile/${replyAuthor.username}`}>
+                                                <Avatar className="h-8 w-8">
+                                                    <AvatarImage src={replyAuthor.profilePictures?.[0]} data-ai-hint="profile picture" />
+                                                    <AvatarFallback>{replyAuthor.name?.charAt(0).toUpperCase() || replyAuthor.username.charAt(0).toUpperCase()}</AvatarFallback>
+                                                </Avatar>
+                                            </Link>
+                                            <div className="bg-muted rounded-lg p-3 flex-1">
+                                                <div className="flex items-baseline gap-2">
+                                                    <Link href={`/profile/${replyAuthor.username}`} className="font-bold text-sm hover:underline">{replyAuthor.name || replyAuthor.username}</Link>
+                                                     <p className="text-xs text-muted-foreground">
+                                                        {formatDistanceToNow(new Date(reply.createdAt), { addSuffix: true })}
+                                                    </p>
+                                                </div>
+                                                <p className="text-sm mt-1"><LinkifiedText text={reply.text} /></p>
                                             </div>
-                                            <p className="text-sm mt-1"><LinkifiedText text={reply.text} /></p>
                                         </div>
-                                    </div>
-                                )
-                            })}
-                        </div>
-                    )}
-                 </div>
-            )}
+                                    )
+                                })}
+                            </div>
+                        )}
+                     </div>
+                </CollapsibleContent>
+            </Collapsible>
         </Card>
     );
 }
@@ -539,5 +551,7 @@ export default function FeedPage() {
     </div>
   );
 }
+
+    
 
     
