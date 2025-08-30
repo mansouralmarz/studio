@@ -178,7 +178,7 @@ export default function HotspotPage() {
       <div className="md:col-span-1 space-y-8">
         <div>
           <h1 className="text-4xl font-headline font-bold">Hotspot</h1>
-          <p className="text-muted-foreground">Share your location or future plans.</p>
+          <p className="text-muted-foreground">Ok so where is the next buzz? Tell us where 2 go and what 2 do :)</p>
         </div>
         {user && (
           <Card>
