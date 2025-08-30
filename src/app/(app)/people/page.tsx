@@ -60,9 +60,7 @@ function DeleteUserAlert({ userToDelete }: { userToDelete: User }) {
 
 function ActivePeopleSection({ participants }: { participants: User[] }) {
     const { state } = useAuth();
-    const { currentUser, users } = state;
-    
-    const getFullUser = (username: string) => users.find(u => u.username === username);
+    const { currentUser } = state;
 
     return (
         <div className="space-y-4">
@@ -72,15 +70,14 @@ function ActivePeopleSection({ participants }: { participants: User[] }) {
             {participants.length > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                     {participants.map((participant: User) => {
-                        const fullParticipant = getFullUser(participant.username) || participant;
-                        const displayName = fullParticipant.name || fullParticipant.username;
+                        const displayName = participant.name || participant.username;
 
                         return (
-                            <Card key={fullParticipant.username} className="relative group overflow-hidden rounded-lg aspect-[3/4] hover:border-primary transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg">
-                                <Link href={`/profile/${fullParticipant.username}`} className="block h-full">
-                                    {fullParticipant.profilePictures?.[0] ? (
+                            <Card key={participant.username} className="relative group overflow-hidden rounded-lg aspect-[3/4] hover:border-primary transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg">
+                                <Link href={`/profile/${participant.username}`} className="block h-full">
+                                    {participant.profilePictures?.[0] ? (
                                         <Image 
-                                            src={fullParticipant.profilePictures[0]} 
+                                            src={participant.profilePictures[0]} 
                                             alt={displayName}
                                             fill
                                             className="object-cover transition-transform duration-300 group-hover:scale-105"
@@ -95,14 +92,14 @@ function ActivePeopleSection({ participants }: { participants: User[] }) {
                                     <CardContent className="p-4 flex flex-col justify-end h-full relative text-white">
                                         <div className="space-y-1">
                                             <h3 className="font-bold text-lg font-headline drop-shadow-md">{displayName}</h3>
-                                            {fullParticipant.bio && (
-                                                <p className="text-sm text-white/80 line-clamp-2 drop-shadow-sm">{fullParticipant.bio}</p>
+                                            {participant.bio && (
+                                                <p className="text-sm text-white/80 line-clamp-2 drop-shadow-sm">{participant.bio}</p>
                                             )}
                                         </div>
                                     </CardContent>
                                 </Link>
-                                {currentUser?.role === 'admin' && currentUser.username !== fullParticipant.username && (
-                                    <DeleteUserAlert userToDelete={fullParticipant} />
+                                {currentUser?.role === 'admin' && currentUser.username !== participant.username && (
+                                    <DeleteUserAlert userToDelete={participant} />
                                 )}
                             </Card>
                         )
