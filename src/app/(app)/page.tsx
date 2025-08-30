@@ -244,7 +244,9 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
 
     const handleReplySuccess = () => {
         fetchReplies();
-        setReplyFormOpen(false); // Close the form, but don't show replies
+        // Do not automatically open reply form or show replies
+        // Let the user click to see them
+        setReplyFormOpen(false);
     };
 
     const handleLike = () => {
@@ -318,26 +320,28 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
                     </div>
                 )}
             </CardContent>
-            <CardFooter className="px-4 py-2 border-t flex items-center gap-1">
-                 <Button variant="ghost" size="sm" onClick={handleLike} disabled={!user}>
-                    <Heart className={cn("h-4 w-4 mr-2", hasLiked && "text-red-500 fill-current")} />
-                    {post.likes?.length || 0}
-                </Button>
-                 <Button variant="ghost" size="sm" onClick={() => setReplyFormOpen(!isReplyFormOpen)}>
-                    <MessageSquare className="h-4 w-4 mr-2" />
-                    Reply
-                </Button>
-                {replies.length > 0 && (
-                     <CollapsibleTrigger asChild>
-                        <Button variant="ghost" size="sm" onClick={() => setRepliesVisible(!areRepliesVisible)}>
-                            <CornerDownRight className="h-4 w-4 mr-2" />
-                            {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
-                        </Button>
-                    </CollapsibleTrigger>
-                )}
-            </CardFooter>
             
-            <Collapsible open={areRepliesVisible || isReplyFormOpen}>
+            <Collapsible open={areRepliesVisible || isReplyFormOpen} onOpenChange={(open) => {
+                 // Logic to handle both states if needed, for now just driven by clicks
+            }}>
+                <CardFooter className="px-4 py-2 border-t flex items-center gap-1">
+                    <Button variant="ghost" size="sm" onClick={handleLike} disabled={!user}>
+                        <Heart className={cn("h-4 w-4 mr-2", hasLiked && "text-red-500 fill-current")} />
+                        {post.likes?.length || 0}
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => setReplyFormOpen(!isReplyFormOpen)}>
+                        <MessageSquare className="h-4 w-4 mr-2" />
+                        Reply
+                    </Button>
+                    {replies.length > 0 && (
+                        <CollapsibleTrigger asChild>
+                            <Button variant="ghost" size="sm" onClick={() => setRepliesVisible(!areRepliesVisible)}>
+                                <CornerDownRight className="h-4 w-4 mr-2" />
+                                {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
+                            </Button>
+                        </CollapsibleTrigger>
+                    )}
+                </CardFooter>
                  <CollapsibleContent>
                      <div className="p-4 pt-0">
                         {isReplyFormOpen && <ReplyForm postId={post.id} onReply={handleReplySuccess} />}
@@ -551,9 +555,3 @@ export default function FeedPage() {
     </div>
   );
 }
-
-    
-
-    
-
-    
