@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, ChangeEvent, useRef, useEffect } from "react";
@@ -216,8 +215,8 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
     const { state, dispatch } = useAuth();
     const { currentUser: user, users } = state;
     const [replies, setReplies] = useState<Post[]>([]);
-    const [showReplyForm, setShowReplyForm] = useState(false);
-    const [showReplies, setShowReplies] = useState(false);
+    const [isReplyFormOpen, setReplyFormOpen] = useState(false);
+    const [areRepliesVisible, setRepliesVisible] = useState(false);
     
     const postAuthor = users.find(u => u.username === post.author);
 
@@ -245,8 +244,7 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
 
     const handleReplySuccess = () => {
         fetchReplies();
-        setShowReplyForm(false);
-        setShowReplies(true);
+        setReplyFormOpen(false); // Close the form, but don't show replies
     };
 
     const handleLike = () => {
@@ -325,23 +323,25 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
                     <Heart className={cn("h-4 w-4 mr-2", hasLiked && "text-red-500 fill-current")} />
                     {post.likes?.length || 0}
                 </Button>
-                 <Button variant="ghost" size="sm" onClick={() => setShowReplyForm(!showReplyForm)}>
+                 <Button variant="ghost" size="sm" onClick={() => setReplyFormOpen(!isReplyFormOpen)}>
                     <MessageSquare className="h-4 w-4 mr-2" />
                     Reply
                 </Button>
                 {replies.length > 0 && (
-                    <Button variant="ghost" size="sm" onClick={() => setShowReplies(!showReplies)}>
-                        <CornerDownRight className="h-4 w-4 mr-2" />
-                        {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
-                    </Button>
+                     <CollapsibleTrigger asChild>
+                        <Button variant="ghost" size="sm" onClick={() => setRepliesVisible(!areRepliesVisible)}>
+                            <CornerDownRight className="h-4 w-4 mr-2" />
+                            {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
+                        </Button>
+                    </CollapsibleTrigger>
                 )}
             </CardFooter>
             
-            <Collapsible open={showReplies || showReplyForm} onOpenChange={(open) => !showReplyForm && setShowReplies(open)}>
-                <CollapsibleContent>
+            <Collapsible open={areRepliesVisible || isReplyFormOpen}>
+                 <CollapsibleContent>
                      <div className="p-4 pt-0">
-                        {showReplyForm && <ReplyForm postId={post.id} onReply={handleReplySuccess} />}
-                        {replies.length > 0 && (
+                        {isReplyFormOpen && <ReplyForm postId={post.id} onReply={handleReplySuccess} />}
+                        {areRepliesVisible && replies.length > 0 && (
                              <div className="space-y-3 mt-4 ml-4 pl-4 border-l">
                                 {replies.map(reply => {
                                     const replyAuthor = getUser(reply.author);
@@ -551,6 +551,8 @@ export default function FeedPage() {
     </div>
   );
 }
+
+    
 
     
 
