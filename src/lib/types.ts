@@ -17,6 +17,7 @@ export interface Post {
   createdAt: string;
   parentId?: string | null;
   likes?: string[];
+  isAnonymous?: boolean;
 }
 
 export interface Hotspot {

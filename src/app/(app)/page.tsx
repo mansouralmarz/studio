@@ -11,7 +11,7 @@ import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Image from "next/image";
 import { formatDistanceToNow } from "date-fns";
-import { ImagePlus, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart, X, CornerDownRight } from "lucide-react";
+import { ImagePlus, Send, MoreHorizontal, Trash2, Edit, MessageSquare, Heart, X, CornerDownRight, User as UserIcon, ShieldQuestion } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
@@ -45,6 +45,7 @@ import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { LinkifiedText } from "@/components/linkified-text";
 import Link from 'next/link';
+import { Checkbox } from "@/components/ui/checkbox";
 
 
 function EditPostDialog({ post, onUpdate }: { post: Post, onUpdate: (updatedPost: Post) => void }) {
@@ -261,26 +262,39 @@ function PostCard({ post, onUpdate, onDelete }: { post: Post, onUpdate: (updated
     }
 
     if (!postAuthor) return null;
+    
+    const isAnonymous = post.isAnonymous;
+    const authorDisplayName = isAnonymous ? "Anonymous" : postAuthor.name || postAuthor.username;
+    const authorUsername = isAnonymous ? null : `@${postAuthor.username}`;
+    const authorAvatar = isAnonymous ? null : postAuthor.profilePictures?.[0];
+    const AuthorAvatarFallback = () => isAnonymous ? <ShieldQuestion /> : <>{postAuthor.name?.charAt(0).toUpperCase() || postAuthor.username.charAt(0).toUpperCase()}</>;
+    const AuthorLinkWrapper = ({ children }: { children: React.ReactNode }) => 
+        isAnonymous ? <>{children}</> : <Link href={`/profile/${postAuthor.username}`}>{children}</Link>;
+
 
     return (
          <Card>
             <CardHeader className="p-4">
             <div className="flex items-center gap-3">
-                <Link href={`/profile/${postAuthor.username}`}>
+                <AuthorLinkWrapper>
                     <Avatar>
-                        <AvatarImage src={postAuthor.profilePictures?.[0]} data-ai-hint="profile picture"/>
-                        <AvatarFallback>{postAuthor.name?.charAt(0).toUpperCase() || postAuthor.username.charAt(0).toUpperCase()}</AvatarFallback>
+                        <AvatarImage src={authorAvatar || undefined} data-ai-hint="profile picture"/>
+                        <AvatarFallback><AuthorAvatarFallback /></AvatarFallback>
                     </Avatar>
-                </Link>
+                </AuthorLinkWrapper>
                 <div className="flex-grow">
-                    <Link href={`/profile/${postAuthor.username}`} className="font-bold hover:underline">
-                        {postAuthor.name || postAuthor.username}
-                    </Link>
+                     <AuthorLinkWrapper>
+                        <span className={cn("font-bold", !isAnonymous && "hover:underline")}>
+                            {authorDisplayName}
+                        </span>
+                    </AuthorLinkWrapper>
                     <p className="text-sm text-muted-foreground">
-                        <Link href={`/profile/${postAuthor.username}`}>
-                            @{postAuthor.username}
-                        </Link>
-                        {' '}&bull;{' '}
+                        {authorUsername && (
+                             <AuthorLinkWrapper>
+                                <span className={cn(!isAnonymous && "hover:underline")}>{authorUsername}</span>
+                            </AuthorLinkWrapper>
+                        )}
+                        {authorUsername && ' \u2022 '}
                         {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}
                     </p>
                 </div>
@@ -384,6 +398,7 @@ function CreatePostForm({ onPost }: { onPost: () => void }) {
     const { currentUser: user } = state;
     const [newPostText, setNewPostText] = useState("");
     const [imageUris, setImageUris] = useState<string[]>([]);
+    const [isAnonymous, setIsAnonymous] = useState(false);
     const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -427,6 +442,7 @@ function CreatePostForm({ onPost }: { onPost: () => void }) {
             createdAt: new Date().toISOString(),
             parentId: null,
             likes: [],
+            isAnonymous: isAnonymous,
         };
         dispatch({ type: 'ADD_POST', payload: { post: newPost } });
         resetForm();
@@ -437,6 +453,7 @@ function CreatePostForm({ onPost }: { onPost: () => void }) {
     const resetForm = () => {
         setNewPostText("");
         setImageUris([]);
+        setIsAnonymous(false);
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
         }
@@ -471,7 +488,7 @@ function CreatePostForm({ onPost }: { onPost: () => void }) {
             )}
             
             <div className="flex justify-between items-center">
-                <div className="flex gap-4">
+                <div className="flex gap-4 items-center">
                     <Label htmlFor="post-image-upload" className={cn("cursor-pointer", imageUris.length >= 2 && "cursor-not-allowed opacity-50")}>
                         <ImagePlus className="text-muted-foreground" />
                     </Label>
@@ -485,6 +502,15 @@ function CreatePostForm({ onPost }: { onPost: () => void }) {
                         disabled={imageUris.length >= 2}
                         ref={fileInputRef}
                     />
+                    <div className="flex items-center space-x-2">
+                        <Checkbox id="anonymous" checked={isAnonymous} onCheckedChange={(checked) => setIsAnonymous(checked as boolean)} />
+                        <label
+                            htmlFor="anonymous"
+                            className="text-sm font-medium leading-none text-muted-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                        >
+                            Post Anonymously
+                        </label>
+                    </div>
                 </div>
                 <Button onClick={handlePost} disabled={!newPostText.trim() && imageUris.length === 0}>
                     Post <Send className="ml-2 h-4 w-4" />
