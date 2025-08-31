@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useReducer, useEffect, ReactNode, useMemo } from 'react';
 import type { User, Post, Hotspot, Message } from '@/lib/types';
-import { seedData, seedUsers } from '@/lib/seed-data';
+import { seedData } from '@/lib/seed-data';
 
 const APP_STATE_KEY = 'flare-app-state';
 
@@ -18,7 +18,8 @@ interface AuthState {
 }
 
 type Action =
-  | { type: 'INITIALIZE_STATE'; payload: Partial<AuthState> }
+  | { type: 'INITIALIZE_STATE'; payload: AuthState }
+  | { type: 'SET_IS_LOADING'; payload: boolean }
   | { type: 'LOGIN_SUCCESS'; payload: { user: User } }
   | { type: 'LOGOUT' }
   | { type: 'SIGNUP_SUCCESS'; payload: { user: User } }
@@ -35,7 +36,7 @@ type Action =
   | { type: 'MARK_CONVERSATION_AS_READ'; payload: { participantUsername: string, currentUsername: string } };
 
 // 2. Initial State from Seed Data
-const initialSeedState: AuthState = {
+const initialState: AuthState = {
   ...seedData,
   currentUser: null,
   isLoading: true,
@@ -45,7 +46,9 @@ const initialSeedState: AuthState = {
 const authReducer = (state: AuthState, action: Action): AuthState => {
   switch (action.type) {
     case 'INITIALIZE_STATE':
-      return { ...state, ...action.payload, isLoading: false };
+      return { ...action.payload, isLoading: false };
+    case 'SET_IS_LOADING':
+      return { ...state, isLoading: action.payload };
     case 'LOGIN_SUCCESS':
       return { ...state, currentUser: action.payload.user, isLoading: false };
     case 'LOGOUT':
@@ -144,62 +147,41 @@ const AuthContext = createContext<{ state: AuthState; dispatch: React.Dispatch<A
 
 // 5. AuthProvider
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [state, dispatch] = useReducer(authReducer, initialSeedState);
+  const [state, dispatch] = useReducer(authReducer, initialState);
 
   // Effect to load state from localStorage on mount
   useEffect(() => {
-    let loadedState: Partial<AuthState> = {};
     try {
       const savedStateJSON = localStorage.getItem(APP_STATE_KEY);
       if (savedStateJSON) {
-        const savedPartialState = JSON.parse(savedStateJSON);
-
-        // Merge saved users with seed users to ensure all users are present
-        const userMap = new Map<string, User>();
-        seedUsers.forEach(user => userMap.set(user.username, user));
-        if (savedPartialState.users) {
-            savedPartialState.users.forEach((user: User) => {
-                const existingUser = userMap.get(user.username);
-                // Keep password from seed if it exists, otherwise use saved one.
-                userMap.set(user.username, { ...existingUser, ...user, password: existingUser?.password || user.password });
-            });
-        }
+        const savedState = JSON.parse(savedStateJSON);
+        // Ensure currentUser is a full user object, not just a reference
+        const currentUser = savedState.currentUser 
+          ? savedState.users.find((u: User) => u.username === savedState.currentUser.username) || null
+          : null;
         
-        const finalUsers = Array.from(userMap.values());
-        
-        loadedState = {
-            users: finalUsers,
-            currentUser: finalUsers.find(u => u.username === savedPartialState.currentUser?.username) || null,
-            // Only load users and currentUser from storage, rest comes from seed
-            posts: seedData.posts,
-            hotspots: seedData.hotspots,
-            messages: seedData.messages,
-        };
+        dispatch({ type: 'INITIALIZE_STATE', payload: { ...savedState, currentUser } });
+      } else {
+        // If no saved state, initialize with seed data
+        dispatch({ type: 'INITIALIZE_STATE', payload: initialState });
       }
     } catch (error) {
       console.error("Failed to load state from localStorage", error);
       // Fallback to seed data if localStorage fails
-      loadedState = { ...seedData };
+      dispatch({ type: 'INITIALIZE_STATE', payload: initialState });
     }
-    
-    dispatch({ type: 'INITIALIZE_STATE', payload: loadedState });
   }, []);
 
   // Effect to save state to localStorage on change
   useEffect(() => {
     if (!state.isLoading) {
       try {
-        const stateToSave = { 
-            // Only persist users and the current user's identity
-            users: state.users,
-            currentUser: state.currentUser ? { username: state.currentUser.username } : null,
-        };
-        localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
+        localStorage.setItem(APP_STATE_KEY, JSON.stringify(state));
       } catch (error) {
         console.error("Failed to save state to localStorage", error);
       }
     }
-  }, [state.users, state.currentUser, state.isLoading]);
+  }, [state]);
   
   const contextValue = useMemo(() => ({ state, dispatch }), [state]);
 
@@ -214,3 +196,5 @@ export const useAuth = () => {
   }
   return context;
 };
+
+    
