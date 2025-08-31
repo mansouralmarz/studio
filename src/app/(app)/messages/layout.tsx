@@ -82,7 +82,7 @@ export default function MessagesLayout({ children }: { children: React.ReactNode
     const isConversationPage = /^\/messages\/[^/]+$/.test(pathname);
 
     const conversationList = useMemo((): Conversation[] => {
-        if (!currentUser) return [];
+        if (!currentUser || !messages) return [];
         const conversations: { [key: string]: Conversation } = {};
 
         messages.forEach(msg => {
@@ -104,7 +104,7 @@ export default function MessagesLayout({ children }: { children: React.ReactNode
     }, [currentUser, messages, users]);
     
     const unreadCounts = useMemo(() => {
-        if (!currentUser) return {};
+        if (!currentUser || !messages) return {};
         
         const counts: { [key: string]: number } = {};
         messages.forEach(msg => {
