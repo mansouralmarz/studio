@@ -559,7 +559,7 @@ export default function FeedPage() {
   const fetchPosts = () => {
     const threeDaysAgo = new Date();
     threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
-    const filteredPosts = allPosts.filter(p => !p.parentId && new Date(p.createdAt) > threeDaysAgo)
+    const filteredPosts = (allPosts || []).filter(p => !p.parentId && new Date(p.createdAt) > threeDaysAgo)
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     setPosts(filteredPosts);
   };
@@ -611,4 +611,5 @@ export default function FeedPage() {
     </div>
   );
 }
+
 
