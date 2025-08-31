@@ -1,4 +1,4 @@
-
+'use server';
 import {createNextApiHandler} from '@genkit-ai/next';
 import '@/ai/dev';
 
