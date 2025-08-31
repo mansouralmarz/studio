@@ -32,7 +32,7 @@ export function AppHeader() {
   const { currentUser: user, messages } = state;
 
   const unreadCount = useMemo(() => {
-    if (!user) return 0;
+    if (!user || !messages) return 0;
     const unread = messages.filter(msg => msg.to === user.username && !msg.read);
     const uniqueSenders = new Set(unread.map(msg => msg.from));
     return uniqueSenders.size;
