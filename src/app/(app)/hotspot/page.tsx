@@ -127,7 +127,7 @@ export default function HotspotPage() {
   const { currentUser: user, users, hotspots } = state;
   const { toast } = useToast();
   
-  const sortedHotspots = [...hotspots].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const sortedHotspots = [...(hotspots || [])].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const form = useForm<z.infer<typeof hotspotSchema>>({
     resolver: zodResolver(hotspotSchema),
