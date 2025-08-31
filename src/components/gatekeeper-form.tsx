@@ -19,7 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowRight } from "lucide-react";
 
 // In a real app, this would be a secret environment variable.
-const GATE_PASSWORD = "password123";
+const GATE_PASSWORD = process.env.NEXT_PUBLIC_GATE_PASSWORD || "password123";
 
 const formSchema = z.object({
   password: z.string().min(1, { message: "Password is required." }),
@@ -38,6 +38,9 @@ export function GatekeeperForm({ onSuccess }: { onSuccess: () => void }) {
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
+    // In a real app, you'd verify this against a backend endpoint
+    // that checks the process.env variable.
+    // For this prototype, we'll check it client-side.
     if (values.password === GATE_PASSWORD) {
       toast({
         title: "Access Granted",

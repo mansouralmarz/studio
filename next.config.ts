@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  env: {
+    NEXT_PUBLIC_GATE_PASSWORD: process.env.GATE_PASSWORD,
+  }
 };
 
 export default nextConfig;
