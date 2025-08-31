@@ -1,8 +1,8 @@
 
 "use client";
 
-import React, { createContext, useContext, useReducer, useEffect, ReactNode, useMemo, useCallback } from 'react';
-import type { User, Post, Hotspot, Message, Conversation } from '@/lib/types';
+import React, { createContext, useContext, useReducer, useEffect, ReactNode, useMemo } from 'react';
+import type { User, Post, Hotspot, Message } from '@/lib/types';
 import { seedData, seedUsers } from '@/lib/seed-data';
 
 const APP_STATE_KEY = 'flare-app-state';
@@ -18,7 +18,7 @@ interface AuthState {
 }
 
 type Action =
-  | { type: 'INITIALIZE_STATE'; payload: AuthState }
+  | { type: 'INITIALIZE_STATE'; payload: Partial<AuthState> }
   | { type: 'LOGIN_SUCCESS'; payload: { user: User } }
   | { type: 'LOGOUT' }
   | { type: 'SIGNUP_SUCCESS'; payload: { user: User } }
@@ -34,11 +34,18 @@ type Action =
   | { type: 'ADD_MESSAGE'; payload: { message: Message } }
   | { type: 'MARK_CONVERSATION_AS_READ'; payload: { participantUsername: string, currentUsername: string } };
 
-// 2. Reducer function
+// 2. Initial State from Seed Data
+const initialSeedState: AuthState = {
+  ...seedData,
+  currentUser: null,
+  isLoading: true,
+};
+
+// 3. Reducer function
 const authReducer = (state: AuthState, action: Action): AuthState => {
   switch (action.type) {
     case 'INITIALIZE_STATE':
-      return action.payload;
+      return { ...state, ...action.payload, isLoading: false };
     case 'LOGIN_SUCCESS':
       return { ...state, currentUser: action.payload.user, isLoading: false };
     case 'LOGOUT':
@@ -131,83 +138,61 @@ const authReducer = (state: AuthState, action: Action): AuthState => {
   }
 };
 
-// 3. Initial State
-const initialState: AuthState = {
-  users: [],
-  posts: [],
-  hotspots: [],
-  messages: [],
-  currentUser: null,
-  isLoading: true,
-};
 
 // 4. AuthContext
 const AuthContext = createContext<{ state: AuthState; dispatch: React.Dispatch<Action> } | undefined>(undefined);
 
 // 5. AuthProvider
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [state, dispatch] = useReducer(authReducer, initialState);
+  const [state, dispatch] = useReducer(authReducer, initialSeedState);
 
+  // Effect to load state from localStorage on mount
   useEffect(() => {
+    let loadedState: Partial<AuthState> = {};
     try {
       const savedStateJSON = localStorage.getItem(APP_STATE_KEY);
-      
-      let loadedState: AuthState = { 
-        ...seedData, 
-        currentUser: null, 
-        isLoading: false 
-      };
-
       if (savedStateJSON) {
         const savedPartialState = JSON.parse(savedStateJSON);
-        
+
+        // Merge saved users with seed users to ensure all users are present
         const userMap = new Map<string, User>();
-        seedUsers.forEach(user => userMap.set(user.username, {...user}));
-        
+        seedUsers.forEach(user => userMap.set(user.username, user));
         if (savedPartialState.users) {
             savedPartialState.users.forEach((user: User) => {
                 const existingUser = userMap.get(user.username);
-                userMap.set(user.username, { ...existingUser, ...user });
+                // Keep password from seed if it exists, otherwise use saved one.
+                userMap.set(user.username, { ...existingUser, ...user, password: existingUser?.password || user.password });
             });
         }
         
-        const adminUser = seedUsers.find(u => u.role === 'admin');
-        if (adminUser) {
-            userMap.set(adminUser.username, adminUser);
-        }
-
         const finalUsers = Array.from(userMap.values());
         
         loadedState = {
-            ...seedData,
             users: finalUsers,
-            currentUser: null,
-            isLoading: false,
+            currentUser: finalUsers.find(u => u.username === savedPartialState.currentUser?.username) || null,
+            // Only load users and currentUser from storage, rest comes from seed
+            posts: seedData.posts,
+            hotspots: seedData.hotspots,
+            messages: seedData.messages,
         };
-        
-        if (savedPartialState.currentUser) {
-          loadedState.currentUser = finalUsers.find((u: User) => u.username === savedPartialState.currentUser.username) || null;
-        }
-
-        // We explicitly do NOT load messages from local storage anymore
-        // They will be reset from seedData to avoid quota issues.
       }
-      
-      dispatch({ type: 'INITIALIZE_STATE', payload: loadedState });
-
     } catch (error) {
-      console.error("Failed to process state from localStorage", error);
-      dispatch({ type: 'INITIALIZE_STATE', payload: { ...seedData, currentUser: null, isLoading: false } });
+      console.error("Failed to load state from localStorage", error);
+      // Fallback to seed data if localStorage fails
+      loadedState = { ...seedData };
     }
+    
+    dispatch({ type: 'INITIALIZE_STATE', payload: loadedState });
   }, []);
 
+  // Effect to save state to localStorage on change
   useEffect(() => {
     if (!state.isLoading) {
       try {
         const stateToSave = { 
+            // Only persist users and the current user's identity
             users: state.users,
-            currentUser: state.currentUser,
-            // Do NOT save posts, hotspots, or messages to prevent quota errors
+            currentUser: state.currentUser ? { username: state.currentUser.username } : null,
         };
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(stateToSave));
       } catch (error) {
@@ -216,7 +201,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [state.users, state.currentUser, state.isLoading]);
   
-  const contextValue = useMemo(() => ({ state, dispatch }), [state, dispatch]);
+  const contextValue = useMemo(() => ({ state, dispatch }), [state]);
 
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 };
