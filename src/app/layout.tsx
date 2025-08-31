@@ -1,12 +1,9 @@
 
-"use client";
-
 import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
-import React, { useState, useEffect } from 'react';
-import { AuthProvider } from '@/hooks/use-auth';
-import { GatekeeperForm } from '@/components/gatekeeper-form';
+import React from 'react';
+import { ClientLayout } from "@/components/client-layout";
 
 
 export default function RootLayout({
@@ -14,28 +11,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [isGatePassed, setIsGatePassed] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    try {
-        const hasPassed = sessionStorage.getItem('flare-gate-passed') === 'true';
-        setIsGatePassed(hasPassed);
-    } catch (e) {
-        // sessionStorage is not available
-    } finally {
-        setIsLoading(false);
-    }
-  }, []);
-
-  const handleGateSuccess = () => {
-    try {
-        sessionStorage.setItem('flare-gate-passed', 'true');
-    } catch (e) {
-        // sessionStorage is not available
-    }
-    setIsGatePassed(true);
-  };
   
   const metadata: Metadata = {
     title: "Flare",
@@ -63,15 +38,7 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-         {isLoading ? (
-             <div className="flex min-h-screen items-center justify-center">
-                <p>Loading...</p>
-            </div>
-         ) : !isGatePassed ? (
-          <GatekeeperForm onSuccess={handleGateSuccess} />
-        ) : (
-          <AuthProvider>{children}</AuthProvider>
-        )}
+         <ClientLayout>{children}</ClientLayout>
         <Toaster />
       </body>
     </html>
