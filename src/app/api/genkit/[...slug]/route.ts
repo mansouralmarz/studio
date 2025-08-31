@@ -1,5 +1,4 @@
-
-import {defineHttpHandler} from '@genkit-ai/next';
+import {createNextApiHandler} from '@genkit-ai/next';
 import {ai} from '@/ai/genkit';
 
-export const {GET, POST} = defineHttpHandler(ai);
+export const {GET, POST} = createNextApiHandler(ai);
